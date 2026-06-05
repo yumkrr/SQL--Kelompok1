@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Data Management (Resto Analytics)</title>
+    <!-- Font for modern look similar to Spotify -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* CSS RESET & VARIABLES (SPOTIFY DARK GREEN THEME) */
+        :root {
+            --bg-base: #f5f0eb; /* Bright warm background */
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f0ebe4;
+            --bg-input: #ffffff;
+            --spotify-green: #d35400; /* Deep orange */
+            --spotify-green-hover: #e67e22;
+            --spotify-green-glow: rgba(211, 84, 0, 0.15);
+            --text-main: #2c1e16; /* Dark brown text */
+            --text-secondary: #5c4c43;
+            --text-muted: #8a7b72;
+            --border-color: #e6ddd6;
+            --danger-color: #e74c3c;
+            --danger-hover: #c0392b;
+            --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-family: 'Plus Jakarta Sans', sans-serif;
+            --sidebar-width: 220px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            font-size: 13px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); }
+        ::-webkit-scrollbar-thumb { background: #d0c5bb; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #b0a397; }
+
+        /* SIDEBAR STYLE */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 16px 8px;
+            flex-shrink: 0;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .logo-container {
+            display: flex; align-items: center; padding: 0 8px; margin-bottom: 20px; gap: 8px;
+        }
+
+        .logo-container i {
+            color: var(--spotify-green); font-size: 1.8rem;
+        }
+
+        .logo-text {
+            font-weight: 800; font-size: 1.1rem; letter-spacing: -0.5px;
+            color: var(--spotify-green);
+            
+        }
+
+        .nav-section { margin-bottom: 16px; }
+        .nav-section-title {
+            color: var(--text-muted); font-size: 0.68rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1.2px; padding-left: 8px; margin-bottom: 8px;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; color: var(--text-secondary);
+            padding: 8px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+            cursor: pointer; transition: var(--transition-smooth); margin-bottom: 2px;
+        }
+
+        .nav-item:hover { color: var(--text-main); background-color: var(--bg-card-hover); transform: translateX(2px); }
+        .nav-item.active {
+            color: var(--text-main); background-color: var(--bg-card);
+            border-left: 3px solid var(--spotify-green); border-radius: 0 6px 6px 0; padding-left: 9px;
+        }
+
+        .sidebar-divider {
+            height: 1px; background-color: var(--border-color); margin: 8px 8px 16px 8px;
+        }
+
+        .sidebar-status-card {
+            background-color: var(--bg-card); border-radius: 8px; padding: 12px;
+            margin-top: auto; border: 1px solid var(--border-color);
+        }
+
+        .status-header {
+            display: flex; align-items: center; gap: 6px; font-size: 0.75rem;
+            font-weight: 700; margin-bottom: 6px;
+        }
+
+        .status-dot {
+            width: 6px; height: 6px; border-radius: 50%; background-color: var(--spotify-green);
+            box-shadow: 0 0 6px var(--spotify-green);
+        }
+
+        .btn-sidebar-reset {
+            width: 100%; background-color: transparent; border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 6px; border-radius: 15px; font-size: 0.7rem;
+            font-weight: 700; cursor: pointer; transition: var(--transition-smooth);
+            display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px;
+        }
+
+        .btn-sidebar-reset:hover {
+            border-color: var(--spotify-green); color: var(--spotify-green);
+            background-color: var(--spotify-green-glow);
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-wrapper {
+            flex-grow: 1; display: flex; flex-direction: column; height: 100vh;
+            background: linear-gradient(180deg, #fefdfc 0%, #f5f0eb 200px);
+        }
+
+        .top-bar {
+            height: 50px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; border-bottom: 2px solid var(--spotify-green);
+            background-color: var(--bg-card);
+        }
+        .page-title { font-size: 1.15rem; font-weight: 800; }
+        
+        .btn-primary {
+            background-color: var(--spotify-green); color: #000; border: none;
+            padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.8rem;
+            cursor: pointer; display: flex; align-items: center; gap: 6px;
+        }
+        .btn-primary:hover { transform: scale(1.03); background-color: var(--spotify-green-hover); }
+
+        .content-body { flex-grow: 1; overflow-y: auto; padding: 20px; }
+        .view-pane { display: none; animation: fadeIn 0.4s ease-out; }
+        .view-pane.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* KPI CARDS */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card {
+            background-color: var(--bg-card); border-radius: 8px; padding: 16px;
+            border: 1px solid var(--border-color);
+        }
+        .kpi-title { color: var(--text-secondary); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+        .kpi-value { font-size: 1.5rem; font-weight: 800; color: var(--spotify-green); }
+
+        /* CHARTS */
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .chart-span-full { grid-column: span 2; }
+        .chart-card {
+            background-color: var(--bg-card); border-radius: 10px; padding: 16px;
+            border: 1px solid var(--border-color);
+        }
+        .chart-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 14px; }
+        .chart-body { height: 260px; position: relative; width: 100%; }
+
+        /* FILTER & DATA MANAGEMENT */
+        .filter-panel {
+            background-color: var(--bg-card); border-radius: 10px; padding: 16px;
+            margin-bottom: 16px; border: 1px solid var(--border-color);
+        }
+        .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: flex-end; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 0.68rem; font-weight: 700; color: var(--text-secondary); }
+        .form-control {
+            background-color: var(--bg-input); border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; width: 100%;
+        }
+
+        /* TABLE */
+        .table-card { background-color: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; }
+        .table-scroll { overflow-x: auto; max-height: 520px; }
+        .spotify-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.78rem; }
+        .spotify-table th, .spotify-table td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); }
+        .spotify-table th { background-color: #f0ebe4; color: var(--text-main); position: sticky; top: 0; z-index: 10; border-bottom: 2px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .spotify-table tbody tr:hover { background-color: rgba(0, 0, 0, 0.03); }
+        .action-btns { display: flex; gap: 8px; }
+        .btn-icon { background: none; border: none; color: var(--text-secondary); cursor: pointer; }
+        .btn-icon:hover { color: var(--spotify-green); }
+        .badge { background: var(--spotify-green-glow); color: var(--spotify-green); padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+
+        /* MODAL */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 999; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background-color: var(--bg-card); width: 450px; border-radius: 12px;
+            border: 1px solid var(--border-color); padding: 24px;
+        }
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 16px; font-weight: 700; }
+        .modal-header i { cursor: pointer; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .full-width { grid-column: span 2; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo-container">
+            <i class="fas fa-utensils"></i>
+            <span class="logo-text">Resto Analytics</span>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Menu Utama</div>
+            <div class="nav-item active" data-target="view-dashboard"><i class="fas fa-chart-line"></i> Dashboard</div>
+            <div class="nav-item" data-target="view-data"><i class="fas fa-list"></i> Data Management</div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Analisis Insight</div>
+            <div class="nav-item" data-target="view-category"><i class="fas fa-pizza-slice"></i> Kategori Menu</div>
+            <div class="nav-item" data-target="view-payment"><i class="fas fa-wallet"></i> Metode Pembayaran</div>
+            <div class="nav-item" data-target="view-time"><i class="fas fa-clock"></i> Waktu Operasional</div>
+        </div>
+
+        <div class="sidebar-status-card">
+            <div class="status-header"><span class="status-dot"></span> Terhubung</div>
+            <div style="font-size: 0.7rem; color: var(--text-secondary);" id="status-text">Memuat data...</div>
+            <button class="btn-sidebar-reset" onclick="resetData()"><i class="fas fa-rotate-left"></i> Reset ke Default</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="top-bar">
+            <div class="page-title" id="page-title-text">Dashboard Analisis Restoran</div>
+            <div class="top-actions" id="top-actions">
+                <!-- Dynamic actions (like Add Button) go here -->
+            </div>
+        </div>
+
+        <div class="content-body">
+            <!-- DASHBOARD VIEW -->
+            <div id="view-dashboard" class="view-pane active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Pesanan</div>
+                        <div class="kpi-value" id="kpi-orders">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Pendapatan</div>
+                        <div class="kpi-value" id="kpi-revenue">$ 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Rata-rata Transaksi</div>
+                        <div class="kpi-value" id="kpi-avg">$ 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Item Paling Laris</div>
+                        <div class="kpi-value" id="kpi-top-item">-</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card chart-span-full">
+                        <div class="chart-title"><i class="fas fa-chart-bar"></i> Top 5 Menu Terlaris</div>
+                        <div class="chart-body"><canvas id="dashTopMenuChart"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-chart-pie"></i> Distribusi Kategori</div>
+                        <div class="chart-body"><canvas id="dashCatChart"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-credit-card"></i> Metode Pembayaran</div>
+                        <div class="chart-body"><canvas id="dashPayChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA MANAGEMENT VIEW -->
+            <div id="view-data" class="view-pane">
+                <div class="filter-panel">
+                    <div style="font-weight:700; margin-bottom:10px;"><i class="fas fa-filter"></i> Panel Pencarian & Penyaringan</div>
+                    <div class="filter-grid">
+                        <div class="form-group">
+                            <label>Cari Item / ID</label>
+                            <input type="text" id="searchInput" class="form-control" placeholder="Ketik kata kunci...">
+                        </div>
+                        <div class="form-group">
+                            <label>Kategori</label>
+                            <select id="categoryFilter" class="form-control">
+                                <option value="">Semua Kategori</option>
+                                <option value="Main">Main</option>
+                                <option value="Dessert">Dessert</option>
+                                <option value="Starter">Starter</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Metode Pembayaran</label>
+                            <select id="paymentFilter" class="form-control">
+                                <option value="">Semua Metode</option>
+                                <option value="Credit Card">Credit Card</option>
+                                <option value="Debit Card">Debit Card</option>
+                                <option value="Cash">Cash</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 2px;">
+                            <button class="btn-primary" onclick="renderTable()">Terapkan</button>
+                            <button class="btn-primary" style="background-color: var(--text-muted);" onclick="document.getElementById('searchInput').value=''; document.getElementById('categoryFilter').value=''; document.getElementById('paymentFilter').value=''; renderTable();">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-scroll">
+                        <table class="spotify-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Item Name</th>
+                                    <th>Kategori</th>
+                                    <th>Harga ($)</th>
+                                    <th>Qty</th>
+                                    <th>Total ($)</th>
+                                    <th>Metode</th>
+                                    <th>Waktu</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INSIGHT VIEWS -->
+            <div id="view-category" class="view-pane">
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-pizza-slice"></i> Kinerja Pendapatan Kategori</div>
+                        <div class="chart-body"><canvas id="insightCatRevChart"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-star"></i> Hubungan Kategori & Qty Terjual</div>
+                        <div class="chart-body"><canvas id="insightCatQtyChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-payment" class="view-pane">
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-wallet"></i> Proporsi Metode Pembayaran</div>
+                        <div class="chart-body"><canvas id="insightPayDistChart"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fas fa-money-bill-wave"></i> Rata-rata Transaksi per Metode</div>
+                        <div class="chart-body"><canvas id="insightPayAvgChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-time" class="view-pane">
+                <div class="charts-row">
+                    <div class="chart-card chart-span-full">
+                        <div class="chart-title"><i class="fas fa-clock"></i> Tren Jam Operasional (Peak Hours)</div>
+                        <div class="chart-body"><canvas id="insightTimeTraficChart"></canvas></div>
+                    </div>
+                    <div class="chart-card chart-span-full">
+                        <div class="chart-title"><i class="fas fa-calendar-alt"></i> Tren Bulanan (Bulan-Tahun)</div>
+                        <div class="chart-body"><canvas id="insightMonthTraficChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="dataModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modal-title"><i class="fas fa-plus"></i> Tambah Pesanan</span>
+                <i class="fas fa-times" onclick="closeModal()"></i>
+            </div>
+            <form id="dataForm" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="formId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Nama Item</label>
+                        <input type="text" id="formName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori</label>
+                        <select id="formCategory" class="form-control" required>
+                            <option value="Main">Main</option>
+                            <option value="Dessert">Dessert</option>
+                            <option value="Starter">Starter</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Metode Pembayaran</label>
+                        <select id="formPayment" class="form-control" required>
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="Cash">Cash</option>
+                            <option value="E-Wallet">E-Wallet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Harga Satuan ($)</label>
+                        <input type="number" id="formPrice" class="form-control" required step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" id="formQty" class="form-control" required min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Pesanan</label>
+                        <input type="date" id="formDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Waktu Pesanan (HH:MM)</label>
+                        <input type="time" id="formTime" class="form-control" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Simpan Data</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // GLOBAL STATE
+        let state = {
+            data: [],
+            charts: {}
+        };
+
+        const formatUSD = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+
+        // MOCK DATA GENERATOR (1500 rows)
+        function generateMockData() {
+            const items = {
+                "Main": [{name:"Pasta", price:45000}, {name:"Burger", price:35000}, {name:"Steak", price:85000}],
+                "Dessert": [{name:"Cake", price:25000}, {name:"Ice Cream", price:15000}],
+                "Starter": [{name:"Fries", price:20000}, {name:"Salad", price:30000}]
+            };
+            const categories = Object.keys(items);
+            const payments = ["Credit Card", "Debit Card", "Cash", "E-Wallet"];
+            
+            let data = [];
+            for (let i = 1; i <= 1500; i++) {
+                const cat = categories[Math.floor(Math.random() * categories.length)];
+                const item = items[cat][Math.floor(Math.random() * items[cat].length)];
+                const qty = Math.floor(Math.random() * 3) + 1;
+                
+                // Bias time towards peak hours
+                let hour = Math.floor(Math.random() * 24);
+                if (Math.random() > 0.4) {
+                    // Force peak hour (11-14 or 18-21)
+                    hour = Math.random() > 0.5 ? (11 + Math.floor(Math.random()*4)) : (18 + Math.floor(Math.random()*4));
+                }
+                const timeStr = `${hour.toString().padStart(2,'0')}:${Math.floor(Math.random()*60).toString().padStart(2,'0')}`;
+
+                data.push({
+                    id: `ORD-${(10000+i).toString().slice(1)}`,
+                    name: item.name,
+                    category: cat,
+                    price: item.price,
+                    qty: qty,
+                    total: item.price * qty,
+                    method: payments[Math.floor(Math.random() * payments.length)],
+                    time: timeStr
+                });
+            }
+            return data.reverse();
+        }
+
+        function initData() {
+            state.data = [{"id":"ORD-2268","customer":"Mary Vega DDS","name":"Pasta","category":"Main","qty":5,"price":16.52,"total":82.6,"method":"Cash","time":"2/2/2025 14:28"},{"id":"ORD-3082","customer":"Brandon Myers","name":"Brownie","category":"Dessert","qty":4,"price":17.27,"total":69.08,"method":"Debit Card","time":"6/8/2025 10:57"},{"id":"ORD-3160","customer":"Margaret Wells","name":"Pasta","category":"Main","qty":1,"price":3.37,"total":3.37,"method":"Credit Card","time":"3/4/2025 7:41"},{"id":"ORD-1272","customer":"Michael Matthews","name":"Pasta","category":"Main","qty":5,"price":2.2,"total":11,"method":"Online Payment","time":"5/15/2025 12:43"},{"id":"ORD-9447","customer":"Connor Williams","name":"Soup","category":"Starter","qty":1,"price":12.23,"total":12.23,"method":"Cash","time":"3/15/2025 14:25"},{"id":"ORD-1587","customer":"Matthew Miles","name":"Brownie","category":"Dessert","qty":5,"price":7.39,"total":36.949999999999996,"method":"Credit Card","time":"4/12/2025 5:49"},{"id":"ORD-2834","customer":"Catherine Thompson","name":"Soup","category":"Starter","qty":3,"price":8.31,"total":24.93,"method":"Credit Card","time":"6/20/2025 18:19"},{"id":"ORD-4514","customer":"Nathan Holland","name":"Soup","category":"Starter","qty":4,"price":2.28,"total":9.12,"method":"Cash","time":"5/30/2025 9:24"},{"id":"ORD-3946","customer":"Anthony Sherman","name":"Pasta","category":"Main","qty":1,"price":13.05,"total":13.05,"method":"Credit Card","time":"6/3/2025 1:41"},{"id":"ORD-3174","customer":"Carolyn Roberts","name":"Cake","category":"Dessert","qty":4,"price":19.48,"total":77.92,"method":"Cash","time":"7/18/2025 0:59"},{"id":"ORD-8018","customer":"Johnny Dennis","name":"Burger","category":"Main","qty":5,"price":11.79,"total":58.949999999999996,"method":"Debit Card","time":"4/28/2025 8:09"},{"id":"ORD-5134","customer":"Michael Barton","name":"Cake","category":"Dessert","qty":1,"price":20.73,"total":20.73,"method":"Online Payment","time":"2/5/2025 0:34"},{"id":"ORD-5409","customer":"Heidi Boyle","name":"Ice Cream","category":"Dessert","qty":5,"price":4.77,"total":23.849999999999998,"method":"Cash","time":"4/28/2025 8:32"},{"id":"ORD-4626","customer":"George Smith","name":"Fries","category":"Starter","qty":3,"price":3.44,"total":10.32,"method":"Credit Card","time":"5/5/2025 8:56"},{"id":"ORD-4390","customer":"Thomas Frazier","name":"Pizza","category":"Main","qty":1,"price":4.84,"total":4.84,"method":"Cash","time":"4/22/2025 2:38"},{"id":"ORD-9040","customer":"David Bailey","name":"Cake","category":"Dessert","qty":5,"price":19.49,"total":97.449999999999989,"method":"Cash","time":"5/21/2025 14:35"},{"id":"ORD-5649","customer":"Larry Harvey","name":"Salad","category":"Starter","qty":4,"price":21.98,"total":87.92,"method":"Online Payment","time":"3/14/2025 15:47"},{"id":"ORD-7756","customer":"Christina Cochran","name":"Brownie","category":"Dessert","qty":1,"price":21.83,"total":21.83,"method":"Credit Card","time":"7/26/2025 8:22"},{"id":"ORD-2857","customer":"Aaron Bruce","name":"Salad","category":"Starter","qty":4,"price":4.72,"total":18.88,"method":"Debit Card","time":"4/22/2025 19:43"},{"id":"ORD-8170","customer":"Anna Smith","name":"Pasta","category":"Main","qty":3,"price":21.48,"total":64.44,"method":"Cash","time":"5/28/2025 17:07"},{"id":"ORD-2933","customer":"Andrew Hill","name":"Fries","category":"Starter","qty":3,"price":20.78,"total":62.34,"method":"Credit Card","time":"7/30/2025 3:53"},{"id":"ORD-3742","customer":"Angela Sherman","name":"Burger","category":"Main","qty":2,"price":10.81,"total":21.62,"method":"Cash","time":"2/20/2025 9:20"},{"id":"ORD-8664","customer":"Austin Cain","name":"Burger","category":"Main","qty":5,"price":19.78,"total":98.9,"method":"Debit Card","time":"5/20/2025 16:56"},{"id":"ORD-9769","customer":"Scott Clark","name":"Burger","category":"Main","qty":2,"price":17.22,"total":34.44,"method":"Cash","time":"5/28/2025 22:37"},{"id":"ORD-9125","customer":"Cindy Smith","name":"Fries","category":"Starter","qty":3,"price":16.68,"total":50.04,"method":"Online Payment","time":"8/4/2025 13:08"},{"id":"ORD-1486","customer":"Elizabeth Contreras","name":"Fries","category":"Starter","qty":3,"price":15.77,"total":47.31,"method":"Debit Card","time":"7/11/2025 7:28"},{"id":"ORD-4707","customer":"Robert Simmons","name":"Soup","category":"Starter","qty":3,"price":24.45,"total":73.35,"method":"Cash","time":"8/6/2025 13:59"},{"id":"ORD-1964","customer":"Ana Brooks","name":"Soup","category":"Starter","qty":3,"price":9.86,"total":29.58,"method":"Cash","time":"1/28/2025 8:49"},{"id":"ORD-6828","customer":"Jason King","name":"Salad","category":"Starter","qty":4,"price":7.64,"total":30.56,"method":"Cash","time":"3/2/2025 10:16"},{"id":"ORD-2651","customer":"Andrew Stephens","name":"Soup","category":"Starter","qty":3,"price":24.99,"total":74.97,"method":"Online Payment","time":"3/14/2025 12:34"},{"id":"ORD-1088","customer":"Carol Lynch","name":"Ice Cream","category":"Dessert","qty":1,"price":14.82,"total":14.82,"method":"Cash","time":"4/12/2025 10:21"},{"id":"ORD-6841","customer":"Amy Ellis","name":"Brownie","category":"Dessert","qty":5,"price":5.97,"total":29.849999999999998,"method":"Credit Card","time":"8/12/2025 9:36"},{"id":"ORD-7606","customer":"Kathleen Miranda","name":"Pizza","category":"Main","qty":3,"price":19.67,"total":59.010000000000005,"method":"Debit Card","time":"2/18/2025 20:11"},{"id":"ORD-7720","customer":"Lynn Smith","name":"Cake","category":"Dessert","qty":1,"price":22.1,"total":22.1,"method":"Debit Card","time":"1/25/2025 12:55"},{"id":"ORD-9332","customer":"Michelle Rodriguez","name":"Soup","category":"Starter","qty":3,"price":14.6,"total":43.8,"method":"Online Payment","time":"1/21/2025 23:18"},{"id":"ORD-7106","customer":"Emily Mcmillan","name":"Salad","category":"Starter","qty":5,"price":17.38,"total":86.899999999999991,"method":"Cash","time":"6/21/2025 22:04"},{"id":"ORD-3007","customer":"Gavin Griffin","name":"Ice Cream","category":"Dessert","qty":5,"price":10.42,"total":52.1,"method":"Online Payment","time":"3/11/2025 15:50"},{"id":"ORD-4081","customer":"Jennifer Friedman","name":"Cake","category":"Dessert","qty":5,"price":17.18,"total":85.9,"method":"Online Payment","time":"3/26/2025 8:57"},{"id":"ORD-7215","customer":"Brittany Hughes","name":"Soup","category":"Starter","qty":1,"price":14.27,"total":14.27,"method":"Cash","time":"7/30/2025 19:02"},{"id":"ORD-8800","customer":"Margaret Lopez","name":"Soup","category":"Starter","qty":1,"price":21.58,"total":21.58,"method":"Cash","time":"6/26/2025 13:08"},{"id":"ORD-2121","customer":"Lori James","name":"Burger","category":"Main","qty":1,"price":22.48,"total":22.48,"method":"Online Payment","time":"6/17/2025 13:26"},{"id":"ORD-2187","customer":"Heather Wheeler","name":"Salad","category":"Starter","qty":2,"price":12.43,"total":24.86,"method":"Cash","time":"6/5/2025 3:05"},{"id":"ORD-9709","customer":"Susan Glenn","name":"Cake","category":"Dessert","qty":4,"price":21.78,"total":87.12,"method":"Cash","time":"6/20/2025 22:28"},{"id":"ORD-9211","customer":"Richard Lee","name":"Pizza","category":"Main","qty":5,"price":6.59,"total":32.95,"method":"Cash","time":"8/5/2025 22:33"},{"id":"ORD-9271","customer":"Jennifer Barron","name":"Salad","category":"Starter","qty":1,"price":7.31,"total":7.31,"method":"Debit Card","time":"5/15/2025 13:59"},{"id":"ORD-4925","customer":"Lauren Freeman","name":"Brownie","category":"Dessert","qty":5,"price":12.99,"total":64.95,"method":"Online Payment","time":"6/26/2025 13:27"},{"id":"ORD-4142","customer":"Matthew Perry","name":"Ice Cream","category":"Dessert","qty":2,"price":4.37,"total":8.74,"method":"Online Payment","time":"5/1/2025 1:41"},{"id":"ORD-9859","customer":"William Rasmussen","name":"Ice Cream","category":"Dessert","qty":5,"price":10.01,"total":50.05,"method":"Credit Card","time":"3/24/2025 13:55"},{"id":"ORD-2951","customer":"Anthony Jennings","name":"Fries","category":"Starter","qty":3,"price":22.14,"total":66.42,"method":"Credit Card","time":"8/7/2025 14:43"},{"id":"ORD-9086","customer":"James Nixon","name":"Soup","category":"Starter","qty":1,"price":10.32,"total":10.32,"method":"Online Payment","time":"8/14/2025 7:20"},{"id":"ORD-4055","customer":"Shannon Young","name":"Salad","category":"Starter","qty":1,"price":10.79,"total":10.79,"method":"Credit Card","time":"5/9/2025 5:40"},{"id":"ORD-1684","customer":"Logan Maddox","name":"Cake","category":"Dessert","qty":3,"price":5.18,"total":15.54,"method":"Debit Card","time":"1/27/2025 14:30"},{"id":"ORD-9428","customer":"Christina Donovan","name":"Salad","category":"Starter","qty":5,"price":3.53,"total":17.65,"method":"Debit Card","time":"2/20/2025 7:16"},{"id":"ORD-7605","customer":"Jessica Burke","name":"Pasta","category":"Main","qty":4,"price":23.55,"total":94.2,"method":"Credit Card","time":"7/13/2025 12:42"},{"id":"ORD-6565","customer":"Brandy Lewis","name":"Cake","category":"Dessert","qty":4,"price":6.61,"total":26.44,"method":"Debit Card","time":"5/30/2025 18:14"},{"id":"ORD-6309","customer":"Sheri White","name":"Salad","category":"Starter","qty":5,"price":15.44,"total":77.2,"method":"Online Payment","time":"8/1/2025 17:25"},{"id":"ORD-7930","customer":"Amanda Mcfarland","name":"Brownie","category":"Dessert","qty":3,"price":15.07,"total":45.21,"method":"Cash","time":"4/24/2025 12:27"},{"id":"ORD-1430","customer":"James Jones","name":"Soup","category":"Starter","qty":1,"price":17.38,"total":17.38,"method":"Credit Card","time":"6/9/2025 9:53"},{"id":"ORD-8321","customer":"Tamara Winters","name":"Fries","category":"Starter","qty":1,"price":19.75,"total":19.75,"method":"Cash","time":"7/27/2025 5:02"},{"id":"ORD-2447","customer":"Jason Phillips","name":"Brownie","category":"Dessert","qty":2,"price":10.24,"total":20.48,"method":"Debit Card","time":"2/10/2025 13:04"},{"id":"ORD-6306","customer":"Wyatt Jackson","name":"Brownie","category":"Dessert","qty":1,"price":12,"total":12,"method":"Cash","time":"7/1/2025 6:54"},{"id":"ORD-6257","customer":"Nichole Lopez","name":"Salad","category":"Starter","qty":5,"price":14.18,"total":70.9,"method":"Credit Card","time":"3/25/2025 8:30"},{"id":"ORD-4860","customer":"Eric Garcia","name":"Ice Cream","category":"Dessert","qty":3,"price":8.02,"total":24.06,"method":"Debit Card","time":"2/1/2025 4:21"},{"id":"ORD-2013","customer":"Morgan Simmons","name":"Burger","category":"Main","qty":4,"price":9.02,"total":36.08,"method":"Debit Card","time":"4/13/2025 21:22"},{"id":"ORD-3257","customer":"Jerry Singh","name":"Brownie","category":"Dessert","qty":5,"price":12.07,"total":60.35,"method":"Online Payment","time":"6/10/2025 4:12"},{"id":"ORD-6815","customer":"Kurt Washington","name":"Cake","category":"Dessert","qty":4,"price":10.62,"total":42.48,"method":"Online Payment","time":"1/18/2025 2:30"},{"id":"ORD-6857","customer":"Mary Johnson","name":"Salad","category":"Starter","qty":4,"price":13.08,"total":52.32,"method":"Debit Card","time":"5/20/2025 12:34"},{"id":"ORD-8996","customer":"Cassandra Alexander","name":"Fries","category":"Starter","qty":4,"price":7.58,"total":30.32,"method":"Cash","time":"5/4/2025 7:28"},{"id":"ORD-9485","customer":"Brittany Craig","name":"Cake","category":"Dessert","qty":3,"price":5.33,"total":15.99,"method":"Online Payment","time":"5/13/2025 20:32"},{"id":"ORD-2535","customer":"Patrick Hanna","name":"Pasta","category":"Main","qty":2,"price":4.9,"total":9.8,"method":"Online Payment","time":"2/12/2025 5:00"},{"id":"ORD-7940","customer":"Wendy Nichols","name":"Cake","category":"Dessert","qty":4,"price":3.79,"total":15.16,"method":"Online Payment","time":"8/14/2025 5:17"},{"id":"ORD-7805","customer":"Dakota Hughes","name":"Ice Cream","category":"Dessert","qty":1,"price":17.82,"total":17.82,"method":"Debit Card","time":"4/13/2025 5:56"},{"id":"ORD-7314","customer":"Justin Powell","name":"Pizza","category":"Main","qty":2,"price":9.13,"total":18.26,"method":"Cash","time":"5/7/2025 18:24"},{"id":"ORD-2234","customer":"Jillian Jackson","name":"Brownie","category":"Dessert","qty":3,"price":21.28,"total":63.84,"method":"Debit Card","time":"8/1/2025 16:44"},{"id":"ORD-8445","customer":"Shawn Cherry","name":"Brownie","category":"Dessert","qty":3,"price":6.18,"total":18.54,"method":"Cash","time":"1/22/2025 11:31"},{"id":"ORD-8612","customer":"Dillon Church","name":"Fries","category":"Starter","qty":4,"price":6.95,"total":27.8,"method":"Credit Card","time":"4/22/2025 9:03"},{"id":"ORD-7716","customer":"Shannon Morales PhD","name":"Ice Cream","category":"Dessert","qty":3,"price":19.07,"total":57.21,"method":"Online Payment","time":"2/4/2025 19:58"},{"id":"ORD-2838","customer":"Christopher Bailey","name":"Pizza","category":"Main","qty":4,"price":17.14,"total":68.56,"method":"Debit Card","time":"7/27/2025 14:30"},{"id":"ORD-6498","customer":"Connie Roberts","name":"Soup","category":"Starter","qty":2,"price":9.87,"total":19.74,"method":"Cash","time":"2/25/2025 11:41"},{"id":"ORD-2151","customer":"Aimee White","name":"Salad","category":"Starter","qty":4,"price":4.45,"total":17.8,"method":"Cash","time":"7/12/2025 8:38"},{"id":"ORD-7161","customer":"Daniel Fisher","name":"Brownie","category":"Dessert","qty":4,"price":22.68,"total":90.72,"method":"Online Payment","time":"2/10/2025 2:47"},{"id":"ORD-8984","customer":"Kristin Bennett","name":"Brownie","category":"Dessert","qty":4,"price":17.02,"total":68.08,"method":"Credit Card","time":"6/4/2025 7:16"},{"id":"ORD-3940","customer":"Catherine Jenkins","name":"Pasta","category":"Main","qty":1,"price":5.41,"total":5.41,"method":"Credit Card","time":"5/29/2025 5:00"},{"id":"ORD-4859","customer":"Michael Miller","name":"Salad","category":"Starter","qty":3,"price":9.52,"total":28.56,"method":"Cash","time":"4/12/2025 14:32"},{"id":"ORD-4144","customer":"Denise Murphy","name":"Fries","category":"Starter","qty":2,"price":3.8,"total":7.6,"method":"Cash","time":"2/26/2025 20:30"},{"id":"ORD-7570","customer":"Larry Santiago","name":"Burger","category":"Main","qty":4,"price":21.01,"total":84.04,"method":"Debit Card","time":"5/8/2025 12:15"},{"id":"ORD-6353","customer":"James Barber","name":"Brownie","category":"Dessert","qty":1,"price":19.99,"total":19.99,"method":"Debit Card","time":"5/5/2025 20:34"},{"id":"ORD-9325","customer":"Gregory Brown","name":"Ice Cream","category":"Dessert","qty":4,"price":19.48,"total":77.92,"method":"Cash","time":"3/12/2025 8:06"},{"id":"ORD-7972","customer":"Barbara Ray","name":"Cake","category":"Dessert","qty":1,"price":17.86,"total":17.86,"method":"Cash","time":"3/25/2025 5:17"},{"id":"ORD-5758","customer":"Jordan Guzman","name":"Salad","category":"Starter","qty":1,"price":15.57,"total":15.57,"method":"Cash","time":"7/27/2025 6:08"},{"id":"ORD-1616","customer":"Bruce Chambers","name":"Cake","category":"Dessert","qty":2,"price":16.45,"total":32.9,"method":"Credit Card","time":"5/3/2025 14:33"},{"id":"ORD-5924","customer":"Dustin Holt","name":"Salad","category":"Starter","qty":3,"price":3.84,"total":11.52,"method":"Online Payment","time":"5/22/2025 4:02"},{"id":"ORD-5982","customer":"Regina Gill","name":"Ice Cream","category":"Dessert","qty":3,"price":17.1,"total":51.300000000000004,"method":"Cash","time":"5/7/2025 8:42"},{"id":"ORD-8278","customer":"Patricia Nunez","name":"Brownie","category":"Dessert","qty":3,"price":18.95,"total":56.849999999999994,"method":"Credit Card","time":"2/2/2025 2:30"},{"id":"ORD-6080","customer":"Elizabeth Farley","name":"Cake","category":"Dessert","qty":5,"price":20.81,"total":104.05,"method":"Debit Card","time":"2/17/2025 9:39"},{"id":"ORD-4056","customer":"Antonio Pena","name":"Pizza","category":"Main","qty":4,"price":15.11,"total":60.44,"method":"Online Payment","time":"6/20/2025 22:05"},{"id":"ORD-8091","customer":"Lisa Mora","name":"Fries","category":"Starter","qty":5,"price":9.49,"total":47.45,"method":"Cash","time":"5/23/2025 4:28"},{"id":"ORD-7043","customer":"Janet Salazar","name":"Fries","category":"Starter","qty":2,"price":5.93,"total":11.86,"method":"Credit Card","time":"6/21/2025 19:24"},{"id":"ORD-1816","customer":"Brandy Terrell","name":"Brownie","category":"Dessert","qty":3,"price":21.93,"total":65.789999999999992,"method":"Cash","time":"4/9/2025 19:56"},{"id":"ORD-4827","customer":"Jason Newman","name":"Soup","category":"Starter","qty":2,"price":13.38,"total":26.76,"method":"Debit Card","time":"4/23/2025 19:18"},{"id":"ORD-7636","customer":"Mrs. Sheila Dean","name":"Pasta","category":"Main","qty":4,"price":18.54,"total":74.16,"method":"Credit Card","time":"6/11/2025 3:33"},{"id":"ORD-6721","customer":"Ricardo Neal","name":"Salad","category":"Starter","qty":5,"price":5.87,"total":29.35,"method":"Cash","time":"6/5/2025 12:22"},{"id":"ORD-1278","customer":"Kevin Gonzalez","name":"Salad","category":"Starter","qty":3,"price":8.7,"total":26.099999999999998,"method":"Cash","time":"4/5/2025 12:33"},{"id":"ORD-5594","customer":"Raymond Cooper","name":"Ice Cream","category":"Dessert","qty":5,"price":16.81,"total":84.05,"method":"Online Payment","time":"2/6/2025 0:27"},{"id":"ORD-5954","customer":"Christopher Kramer","name":"Pasta","category":"Main","qty":3,"price":6.4,"total":19.200000000000003,"method":"Debit Card","time":"3/23/2025 16:44"},{"id":"ORD-3308","customer":"Antonio Nielsen","name":"Pizza","category":"Main","qty":4,"price":8.66,"total":34.64,"method":"Cash","time":"3/10/2025 7:08"},{"id":"ORD-9276","customer":"Alison Smith","name":"Salad","category":"Starter","qty":4,"price":21.35,"total":85.4,"method":"Debit Card","time":"4/20/2025 11:28"},{"id":"ORD-4011","customer":"Jamie Winters","name":"Pizza","category":"Main","qty":1,"price":6.17,"total":6.17,"method":"Credit Card","time":"5/28/2025 15:15"},{"id":"ORD-8874","customer":"Nicole Parrish","name":"Pizza","category":"Main","qty":1,"price":23.88,"total":23.88,"method":"Cash","time":"7/5/2025 3:18"},{"id":"ORD-8824","customer":"Diane Perez","name":"Burger","category":"Main","qty":4,"price":4.68,"total":18.72,"method":"Cash","time":"5/8/2025 13:37"},{"id":"ORD-6823","customer":"Melinda Myers","name":"Cake","category":"Dessert","qty":4,"price":10.8,"total":43.2,"method":"Credit Card","time":"2/20/2025 18:15"},{"id":"ORD-7479","customer":"Richard Brown","name":"Burger","category":"Main","qty":5,"price":10.93,"total":54.65,"method":"Debit Card","time":"5/15/2025 19:57"},{"id":"ORD-6622","customer":"Erica Medina","name":"Cake","category":"Dessert","qty":4,"price":3.47,"total":13.88,"method":"Debit Card","time":"6/20/2025 23:52"},{"id":"ORD-5624","customer":"Brenda Contreras","name":"Pasta","category":"Main","qty":5,"price":20.07,"total":100.35,"method":"Credit Card","time":"4/4/2025 16:28"},{"id":"ORD-3244","customer":"Joe Barton","name":"Burger","category":"Main","qty":5,"price":2.35,"total":11.75,"method":"Credit Card","time":"2/28/2025 14:37"},{"id":"ORD-6592","customer":"William Crane","name":"Fries","category":"Starter","qty":1,"price":8.88,"total":8.88,"method":"Online Payment","time":"5/20/2025 11:46"},{"id":"ORD-3652","customer":"Aaron Clark","name":"Salad","category":"Starter","qty":5,"price":21.85,"total":109.25,"method":"Credit Card","time":"3/10/2025 7:36"},{"id":"ORD-8051","customer":"Brandi Houston","name":"Burger","category":"Main","qty":3,"price":22.52,"total":67.56,"method":"Credit Card","time":"8/12/2025 11:08"},{"id":"ORD-9739","customer":"Monica Richards","name":"Cake","category":"Dessert","qty":5,"price":19.65,"total":98.25,"method":"Credit Card","time":"3/14/2025 5:55"},{"id":"ORD-9126","customer":"Dale Salinas","name":"Brownie","category":"Dessert","qty":5,"price":23.28,"total":116.4,"method":"Credit Card","time":"1/5/2025 6:31"},{"id":"ORD-1770","customer":"Randall Decker","name":"Brownie","category":"Dessert","qty":1,"price":20.5,"total":20.5,"method":"Online Payment","time":"3/29/2025 5:22"},{"id":"ORD-9240","customer":"Zachary Fisher","name":"Brownie","category":"Dessert","qty":5,"price":7.57,"total":37.85,"method":"Debit Card","time":"8/1/2025 8:53"},{"id":"ORD-8168","customer":"Curtis Townsend","name":"Salad","category":"Starter","qty":2,"price":5.95,"total":11.9,"method":"Credit Card","time":"2/2/2025 1:44"},{"id":"ORD-6967","customer":"James Martinez","name":"Pizza","category":"Main","qty":2,"price":2.17,"total":4.34,"method":"Debit Card","time":"5/19/2025 15:47"},{"id":"ORD-9764","customer":"Mark Thomas","name":"Pizza","category":"Main","qty":5,"price":18.14,"total":90.7,"method":"Debit Card","time":"7/8/2025 4:59"},{"id":"ORD-3017","customer":"Bobby Horton","name":"Ice Cream","category":"Dessert","qty":1,"price":14.93,"total":14.93,"method":"Debit Card","time":"4/4/2025 11:08"},{"id":"ORD-8430","customer":"Matthew Hays","name":"Ice Cream","category":"Dessert","qty":1,"price":4.1,"total":4.1,"method":"Cash","time":"8/1/2025 20:43"},{"id":"ORD-6443","customer":"Amy Mclean","name":"Pasta","category":"Main","qty":1,"price":7.93,"total":7.93,"method":"Cash","time":"6/27/2025 1:59"},{"id":"ORD-5320","customer":"Kristy James","name":"Fries","category":"Starter","qty":3,"price":5.49,"total":16.47,"method":"Online Payment","time":"6/27/2025 3:50"},{"id":"ORD-9963","customer":"Jonathan Turner","name":"Pasta","category":"Main","qty":4,"price":3.07,"total":12.28,"method":"Debit Card","time":"2/5/2025 21:59"},{"id":"ORD-8629","customer":"Mrs. Melissa Schmidt","name":"Burger","category":"Main","qty":1,"price":9.28,"total":9.28,"method":"Debit Card","time":"1/7/2025 7:38"},{"id":"ORD-6802","customer":"Lisa Andrade","name":"Salad","category":"Starter","qty":2,"price":8.41,"total":16.82,"method":"Credit Card","time":"7/21/2025 0:43"},{"id":"ORD-3953","customer":"Phillip Lucas","name":"Salad","category":"Starter","qty":4,"price":13.31,"total":53.24,"method":"Debit Card","time":"7/19/2025 1:52"},{"id":"ORD-3982","customer":"Nancy Shields","name":"Soup","category":"Starter","qty":4,"price":21.02,"total":84.08,"method":"Debit Card","time":"4/20/2025 11:23"},{"id":"ORD-7240","customer":"Patricia Smith","name":"Ice Cream","category":"Dessert","qty":4,"price":19.19,"total":76.76,"method":"Online Payment","time":"4/27/2025 20:03"},{"id":"ORD-6404","customer":"William Williams","name":"Brownie","category":"Dessert","qty":5,"price":16.54,"total":82.699999999999989,"method":"Cash","time":"3/6/2025 19:30"},{"id":"ORD-2430","customer":"Stephanie Ortega","name":"Cake","category":"Dessert","qty":1,"price":10.69,"total":10.69,"method":"Debit Card","time":"5/4/2025 11:36"},{"id":"ORD-4728","customer":"Amanda Cervantes","name":"Brownie","category":"Dessert","qty":1,"price":22.89,"total":22.89,"method":"Cash","time":"6/26/2025 21:34"},{"id":"ORD-2261","customer":"Sara Garcia","name":"Soup","category":"Starter","qty":2,"price":12.87,"total":25.74,"method":"Cash","time":"1/16/2025 5:53"},{"id":"ORD-8382","customer":"Andrea Reynolds","name":"Pizza","category":"Main","qty":3,"price":6.65,"total":19.950000000000003,"method":"Credit Card","time":"7/29/2025 7:04"},{"id":"ORD-2110","customer":"Tracey Perez","name":"Soup","category":"Starter","qty":1,"price":20,"total":20,"method":"Cash","time":"5/21/2025 21:54"},{"id":"ORD-5394","customer":"Lisa Jones","name":"Brownie","category":"Dessert","qty":3,"price":2.16,"total":6.48,"method":"Online Payment","time":"5/27/2025 19:19"},{"id":"ORD-5411","customer":"Justin Howard","name":"Pizza","category":"Main","qty":1,"price":2.46,"total":2.46,"method":"Online Payment","time":"5/22/2025 17:00"},{"id":"ORD-9087","customer":"Benjamin Stark","name":"Brownie","category":"Dessert","qty":1,"price":5.68,"total":5.68,"method":"Debit Card","time":"5/28/2025 5:50"},{"id":"ORD-4846","customer":"Joshua Walls","name":"Fries","category":"Starter","qty":2,"price":10.54,"total":21.08,"method":"Credit Card","time":"4/4/2025 6:25"},{"id":"ORD-3025","customer":"Jerome Bright","name":"Brownie","category":"Dessert","qty":4,"price":14.35,"total":57.4,"method":"Credit Card","time":"7/16/2025 23:04"},{"id":"ORD-7969","customer":"Victoria Sims","name":"Burger","category":"Main","qty":4,"price":13.99,"total":55.96,"method":"Credit Card","time":"2/14/2025 4:48"},{"id":"ORD-5906","customer":"Diana Davis","name":"Fries","category":"Starter","qty":3,"price":4.63,"total":13.89,"method":"Credit Card","time":"6/2/2025 10:35"},{"id":"ORD-6116","customer":"Andrew Suarez","name":"Burger","category":"Main","qty":5,"price":4.95,"total":24.75,"method":"Online Payment","time":"2/11/2025 2:48"},{"id":"ORD-3655","customer":"Melanie Keller","name":"Fries","category":"Starter","qty":1,"price":6.07,"total":6.07,"method":"Debit Card","time":"1/11/2025 12:27"},{"id":"ORD-6789","customer":"Nicole Barrett","name":"Brownie","category":"Dessert","qty":5,"price":22.18,"total":110.9,"method":"Cash","time":"6/14/2025 14:56"},{"id":"ORD-7824","customer":"Kimberly Gilbert","name":"Brownie","category":"Dessert","qty":5,"price":9.88,"total":49.400000000000006,"method":"Cash","time":"5/22/2025 21:34"},{"id":"ORD-7257","customer":"Diane Olson","name":"Pizza","category":"Main","qty":3,"price":11.61,"total":34.83,"method":"Debit Card","time":"4/1/2025 15:08"},{"id":"ORD-9301","customer":"Jessica Jacobs","name":"Pasta","category":"Main","qty":1,"price":17.89,"total":17.89,"method":"Credit Card","time":"4/7/2025 7:43"},{"id":"ORD-3172","customer":"Deanna Glover","name":"Cake","category":"Dessert","qty":1,"price":4.57,"total":4.57,"method":"Online Payment","time":"2/2/2025 4:51"},{"id":"ORD-4811","customer":"Steven Larson","name":"Salad","category":"Starter","qty":5,"price":8.06,"total":40.300000000000004,"method":"Cash","time":"1/3/2025 6:06"},{"id":"ORD-5358","customer":"Mark Winters","name":"Soup","category":"Starter","qty":4,"price":5.53,"total":22.12,"method":"Online Payment","time":"7/23/2025 12:35"},{"id":"ORD-3721","customer":"Nathan Harris","name":"Ice Cream","category":"Dessert","qty":1,"price":21.76,"total":21.76,"method":"Online Payment","time":"1/26/2025 4:04"},{"id":"ORD-4472","customer":"David Barrett","name":"Brownie","category":"Dessert","qty":1,"price":24.96,"total":24.96,"method":"Cash","time":"2/25/2025 15:40"},{"id":"ORD-9779","customer":"Bobby Miles","name":"Pizza","category":"Main","qty":5,"price":9.43,"total":47.15,"method":"Online Payment","time":"1/22/2025 8:47"},{"id":"ORD-9053","customer":"Thomas Hernandez","name":"Pizza","category":"Main","qty":4,"price":16.4,"total":65.6,"method":"Cash","time":"5/28/2025 3:14"},{"id":"ORD-4855","customer":"Todd Brown","name":"Cake","category":"Dessert","qty":2,"price":4.09,"total":8.18,"method":"Credit Card","time":"1/5/2025 20:38"},{"id":"ORD-5550","customer":"Laura Wheeler","name":"Pizza","category":"Main","qty":3,"price":24.52,"total":73.56,"method":"Debit Card","time":"7/28/2025 21:27"},{"id":"ORD-5788","customer":"Melissa Wolfe","name":"Brownie","category":"Dessert","qty":3,"price":3.84,"total":11.52,"method":"Cash","time":"7/3/2025 9:32"},{"id":"ORD-2233","customer":"Victoria Ramirez","name":"Cake","category":"Dessert","qty":3,"price":17.26,"total":51.78,"method":"Cash","time":"2/15/2025 15:17"},{"id":"ORD-9267","customer":"Hailey Massey","name":"Brownie","category":"Dessert","qty":5,"price":20.81,"total":104.05,"method":"Cash","time":"1/12/2025 6:36"},{"id":"ORD-4233","customer":"Catherine Lucero","name":"Pizza","category":"Main","qty":3,"price":7.71,"total":23.13,"method":"Debit Card","time":"2/11/2025 20:50"},{"id":"ORD-4540","customer":"Daniel Lee","name":"Burger","category":"Main","qty":4,"price":21.64,"total":86.56,"method":"Debit Card","time":"3/21/2025 17:26"},{"id":"ORD-9839","customer":"Carl Olson","name":"Salad","category":"Starter","qty":4,"price":6.1,"total":24.4,"method":"Debit Card","time":"3/3/2025 2:35"},{"id":"ORD-5544","customer":"Derek Carlson","name":"Fries","category":"Starter","qty":2,"price":10.24,"total":20.48,"method":"Credit Card","time":"4/18/2025 11:28"},{"id":"ORD-9823","customer":"Kenneth Coleman","name":"Salad","category":"Starter","qty":2,"price":5.34,"total":10.68,"method":"Cash","time":"7/23/2025 20:49"},{"id":"ORD-9154","customer":"Jessica Williams","name":"Salad","category":"Starter","qty":3,"price":22.49,"total":67.47,"method":"Credit Card","time":"6/18/2025 20:47"},{"id":"ORD-9089","customer":"Don Davis","name":"Pizza","category":"Main","qty":5,"price":16.93,"total":84.65,"method":"Online Payment","time":"4/6/2025 14:37"},{"id":"ORD-3162","customer":"Kelly Huang","name":"Salad","category":"Starter","qty":5,"price":21.15,"total":105.75,"method":"Credit Card","time":"2/15/2025 17:55"},{"id":"ORD-7117","customer":"Robert Mahoney","name":"Cake","category":"Dessert","qty":1,"price":3.02,"total":3.02,"method":"Credit Card","time":"3/29/2025 2:52"},{"id":"ORD-6981","customer":"Melissa Diaz","name":"Soup","category":"Starter","qty":3,"price":8.73,"total":26.19,"method":"Debit Card","time":"7/22/2025 17:23"},{"id":"ORD-3769","customer":"Jason Morgan","name":"Brownie","category":"Dessert","qty":1,"price":20.54,"total":20.54,"method":"Debit Card","time":"4/26/2025 16:42"},{"id":"ORD-2229","customer":"Tiffany Gardner","name":"Burger","category":"Main","qty":1,"price":17.97,"total":17.97,"method":"Cash","time":"6/15/2025 15:06"},{"id":"ORD-5577","customer":"Christina Castro","name":"Pasta","category":"Main","qty":2,"price":23.6,"total":47.2,"method":"Cash","time":"2/8/2025 12:12"},{"id":"ORD-3343","customer":"Sherry Rogers","name":"Pizza","category":"Main","qty":2,"price":3.76,"total":7.52,"method":"Cash","time":"7/5/2025 23:29"},{"id":"ORD-9564","customer":"Jon Boyd","name":"Pizza","category":"Main","qty":5,"price":10.14,"total":50.7,"method":"Cash","time":"5/30/2025 22:52"},{"id":"ORD-8109","customer":"Jeffery Mason","name":"Salad","category":"Starter","qty":2,"price":15.56,"total":31.12,"method":"Debit Card","time":"7/2/2025 18:30"},{"id":"ORD-8625","customer":"Mary Curtis","name":"Cake","category":"Dessert","qty":5,"price":22.96,"total":114.80000000000001,"method":"Debit Card","time":"7/7/2025 4:42"},{"id":"ORD-2682","customer":"Elizabeth Smith","name":"Pizza","category":"Main","qty":2,"price":2.64,"total":5.28,"method":"Online Payment","time":"2/5/2025 17:47"},{"id":"ORD-4212","customer":"Juan Lucero","name":"Fries","category":"Starter","qty":5,"price":15.29,"total":76.449999999999989,"method":"Debit Card","time":"1/2/2025 15:49"},{"id":"ORD-7901","customer":"Karen Hester","name":"Soup","category":"Starter","qty":4,"price":3.07,"total":12.28,"method":"Debit Card","time":"1/10/2025 21:51"},{"id":"ORD-7092","customer":"Michael Smith","name":"Salad","category":"Starter","qty":3,"price":3.13,"total":9.39,"method":"Credit Card","time":"4/15/2025 10:57"},{"id":"ORD-5481","customer":"David Hamilton","name":"Pasta","category":"Main","qty":3,"price":18.74,"total":56.22,"method":"Online Payment","time":"2/5/2025 23:19"},{"id":"ORD-9566","customer":"Matthew Cooper","name":"Pasta","category":"Main","qty":1,"price":23.91,"total":23.91,"method":"Debit Card","time":"3/11/2025 17:14"},{"id":"ORD-2910","customer":"Dr. Brian Byrd","name":"Soup","category":"Starter","qty":2,"price":17.97,"total":35.94,"method":"Online Payment","time":"2/2/2025 11:53"},{"id":"ORD-7489","customer":"Lisa Franklin","name":"Salad","category":"Starter","qty":4,"price":22.14,"total":88.56,"method":"Credit Card","time":"4/29/2025 12:51"},{"id":"ORD-2842","customer":"Laura Archer","name":"Pizza","category":"Main","qty":4,"price":18.08,"total":72.32,"method":"Credit Card","time":"6/27/2025 17:59"},{"id":"ORD-3744","customer":"James Black","name":"Pizza","category":"Main","qty":3,"price":7.77,"total":23.31,"method":"Debit Card","time":"3/28/2025 0:20"},{"id":"ORD-6753","customer":"Jennifer Reed","name":"Fries","category":"Starter","qty":2,"price":15.2,"total":30.4,"method":"Debit Card","time":"6/3/2025 5:28"},{"id":"ORD-1868","customer":"Joseph Butler","name":"Pizza","category":"Main","qty":4,"price":11.07,"total":44.28,"method":"Credit Card","time":"2/12/2025 6:26"},{"id":"ORD-9088","customer":"Charles Evans","name":"Soup","category":"Starter","qty":3,"price":3.33,"total":9.99,"method":"Online Payment","time":"5/15/2025 11:37"},{"id":"ORD-3605","customer":"Bradley Young","name":"Brownie","category":"Dessert","qty":1,"price":4.58,"total":4.58,"method":"Online Payment","time":"4/16/2025 14:09"},{"id":"ORD-9562","customer":"Brian Wood","name":"Cake","category":"Dessert","qty":1,"price":4.19,"total":4.19,"method":"Online Payment","time":"5/7/2025 3:09"},{"id":"ORD-6218","customer":"Preston Flynn","name":"Fries","category":"Starter","qty":4,"price":17.26,"total":69.04,"method":"Credit Card","time":"5/19/2025 13:00"},{"id":"ORD-7705","customer":"Richard Garcia","name":"Burger","category":"Main","qty":5,"price":12.3,"total":61.5,"method":"Online Payment","time":"2/11/2025 3:19"},{"id":"ORD-6266","customer":"Mark Davis","name":"Brownie","category":"Dessert","qty":2,"price":18.78,"total":37.56,"method":"Credit Card","time":"7/28/2025 2:34"},{"id":"ORD-5326","customer":"Sandra Good","name":"Burger","category":"Main","qty":3,"price":2.42,"total":7.26,"method":"Credit Card","time":"6/19/2025 11:16"},{"id":"ORD-4033","customer":"George Mack","name":"Brownie","category":"Dessert","qty":5,"price":9.64,"total":48.2,"method":"Online Payment","time":"6/28/2025 7:30"},{"id":"ORD-5951","customer":"David Patel","name":"Burger","category":"Main","qty":2,"price":9.76,"total":19.52,"method":"Credit Card","time":"8/12/2025 17:00"},{"id":"ORD-8851","customer":"Billy Tapia","name":"Cake","category":"Dessert","qty":3,"price":8.03,"total":24.089999999999996,"method":"Cash","time":"7/10/2025 21:53"},{"id":"ORD-9659","customer":"Christopher Chapman","name":"Soup","category":"Starter","qty":1,"price":19.13,"total":19.13,"method":"Online Payment","time":"3/20/2025 14:46"},{"id":"ORD-5460","customer":"Amy Brown","name":"Pizza","category":"Main","qty":5,"price":9.58,"total":47.9,"method":"Credit Card","time":"5/3/2025 18:38"},{"id":"ORD-2891","customer":"James Bradley","name":"Fries","category":"Starter","qty":1,"price":19.41,"total":19.41,"method":"Debit Card","time":"7/18/2025 12:50"},{"id":"ORD-5359","customer":"Teresa Rollins","name":"Ice Cream","category":"Dessert","qty":5,"price":19.48,"total":97.4,"method":"Cash","time":"1/5/2025 8:03"},{"id":"ORD-1510","customer":"Fernando Burke","name":"Fries","category":"Starter","qty":5,"price":7.5,"total":37.5,"method":"Debit Card","time":"4/10/2025 7:42"},{"id":"ORD-4902","customer":"Elizabeth Blake MD","name":"Pizza","category":"Main","qty":5,"price":5.38,"total":26.9,"method":"Debit Card","time":"4/30/2025 9:21"},{"id":"ORD-7960","customer":"Diana House","name":"Cake","category":"Dessert","qty":3,"price":5.09,"total":15.27,"method":"Cash","time":"1/4/2025 6:48"},{"id":"ORD-3327","customer":"Julie Johnson","name":"Fries","category":"Starter","qty":1,"price":19.11,"total":19.11,"method":"Credit Card","time":"6/21/2025 4:45"},{"id":"ORD-1329","customer":"Monique Gonzalez","name":"Burger","category":"Main","qty":1,"price":20.63,"total":20.63,"method":"Cash","time":"1/1/2025 1:36"},{"id":"ORD-4062","customer":"Daniel Gomez","name":"Ice Cream","category":"Dessert","qty":4,"price":21.39,"total":85.56,"method":"Online Payment","time":"5/31/2025 23:14"},{"id":"ORD-2598","customer":"Kevin Meyer","name":"Cake","category":"Dessert","qty":3,"price":2.26,"total":6.7799999999999994,"method":"Cash","time":"5/19/2025 9:12"},{"id":"ORD-2342","customer":"Shawn Gonzalez","name":"Pasta","category":"Main","qty":4,"price":18.54,"total":74.16,"method":"Debit Card","time":"3/7/2025 13:59"},{"id":"ORD-2785","customer":"Tiffany Scott","name":"Pasta","category":"Main","qty":4,"price":23.84,"total":95.36,"method":"Online Payment","time":"5/19/2025 12:24"},{"id":"ORD-1312","customer":"Douglas Bryant","name":"Burger","category":"Main","qty":3,"price":16.3,"total":48.900000000000006,"method":"Online Payment","time":"3/1/2025 23:54"},{"id":"ORD-1792","customer":"Michael Valentine","name":"Ice Cream","category":"Dessert","qty":4,"price":7.15,"total":28.6,"method":"Debit Card","time":"5/13/2025 7:01"},{"id":"ORD-5948","customer":"Elizabeth Stanley","name":"Cake","category":"Dessert","qty":1,"price":11.95,"total":11.95,"method":"Debit Card","time":"7/14/2025 8:20"},{"id":"ORD-6759","customer":"Nicole Collins","name":"Pizza","category":"Main","qty":3,"price":20.29,"total":60.87,"method":"Cash","time":"3/6/2025 17:30"},{"id":"ORD-1947","customer":"Jeffrey Roberts","name":"Pizza","category":"Main","qty":1,"price":12.15,"total":12.15,"method":"Online Payment","time":"4/29/2025 10:32"},{"id":"ORD-3800","customer":"Christopher Rodriguez","name":"Ice Cream","category":"Dessert","qty":1,"price":13.78,"total":13.78,"method":"Debit Card","time":"3/2/2025 18:17"},{"id":"ORD-7768","customer":"Alexander Nielsen","name":"Burger","category":"Main","qty":2,"price":9.17,"total":18.34,"method":"Online Payment","time":"5/18/2025 12:15"},{"id":"ORD-6706","customer":"Luis Welch","name":"Brownie","category":"Dessert","qty":5,"price":9.32,"total":46.6,"method":"Debit Card","time":"4/6/2025 18:44"},{"id":"ORD-2754","customer":"Steven Gardner","name":"Cake","category":"Dessert","qty":3,"price":6.01,"total":18.03,"method":"Cash","time":"7/28/2025 20:12"},{"id":"ORD-8676","customer":"Melissa Garcia","name":"Burger","category":"Main","qty":3,"price":11.5,"total":34.5,"method":"Debit Card","time":"2/12/2025 14:06"},{"id":"ORD-2354","customer":"Margaret Burch","name":"Fries","category":"Starter","qty":2,"price":22.82,"total":45.64,"method":"Cash","time":"7/30/2025 16:06"},{"id":"ORD-2660","customer":"Patricia Johnson","name":"Burger","category":"Main","qty":3,"price":14.93,"total":44.79,"method":"Credit Card","time":"4/3/2025 19:30"},{"id":"ORD-3502","customer":"Dr. Rebekah Davenport","name":"Ice Cream","category":"Dessert","qty":3,"price":23.47,"total":70.41,"method":"Credit Card","time":"7/8/2025 8:16"},{"id":"ORD-9429","customer":"Francisco Ramos","name":"Pizza","category":"Main","qty":4,"price":14.73,"total":58.92,"method":"Online Payment","time":"1/16/2025 23:15"},{"id":"ORD-8675","customer":"Anthony Griffin","name":"Pasta","category":"Main","qty":3,"price":6.38,"total":19.14,"method":"Credit Card","time":"6/23/2025 0:18"},{"id":"ORD-8544","customer":"Melissa Ballard","name":"Ice Cream","category":"Dessert","qty":2,"price":6.19,"total":12.38,"method":"Online Payment","time":"4/22/2025 14:02"},{"id":"ORD-7586","customer":"Mr. Douglas James MD","name":"Pasta","category":"Main","qty":4,"price":7.76,"total":31.04,"method":"Online Payment","time":"1/18/2025 12:47"},{"id":"ORD-4837","customer":"Mark Campbell","name":"Salad","category":"Starter","qty":4,"price":17.71,"total":70.84,"method":"Debit Card","time":"5/4/2025 13:34"},{"id":"ORD-9922","customer":"Brian Brown","name":"Pasta","category":"Main","qty":5,"price":16.28,"total":81.4,"method":"Credit Card","time":"8/10/2025 10:15"},{"id":"ORD-1239","customer":"Erica Sutton","name":"Fries","category":"Starter","qty":3,"price":17.61,"total":52.83,"method":"Cash","time":"3/23/2025 0:51"},{"id":"ORD-5344","customer":"Alyssa Phillips","name":"Salad","category":"Starter","qty":1,"price":12.71,"total":12.71,"method":"Online Payment","time":"5/20/2025 23:28"},{"id":"ORD-2780","customer":"Crystal Landry","name":"Fries","category":"Starter","qty":3,"price":8.6,"total":25.799999999999997,"method":"Credit Card","time":"7/14/2025 13:51"},{"id":"ORD-4352","customer":"Janet Clark","name":"Soup","category":"Starter","qty":5,"price":2.51,"total":12.549999999999999,"method":"Credit Card","time":"4/9/2025 4:26"},{"id":"ORD-5707","customer":"Jeffrey Ortiz","name":"Brownie","category":"Dessert","qty":5,"price":12.33,"total":61.65,"method":"Debit Card","time":"3/1/2025 18:55"},{"id":"ORD-6776","customer":"Yvonne Davis","name":"Soup","category":"Starter","qty":5,"price":22.33,"total":111.64999999999999,"method":"Online Payment","time":"2/13/2025 17:44"},{"id":"ORD-9412","customer":"Elizabeth Clark","name":"Cake","category":"Dessert","qty":2,"price":18.29,"total":36.58,"method":"Credit Card","time":"1/12/2025 9:01"},{"id":"ORD-4681","customer":"James Brown","name":"Fries","category":"Starter","qty":3,"price":8.73,"total":26.19,"method":"Credit Card","time":"2/9/2025 23:48"},{"id":"ORD-4115","customer":"William Blevins","name":"Fries","category":"Starter","qty":1,"price":8.92,"total":8.92,"method":"Cash","time":"3/26/2025 7:57"},{"id":"ORD-8137","customer":"James Chase","name":"Burger","category":"Main","qty":5,"price":22.71,"total":113.55000000000001,"method":"Online Payment","time":"6/16/2025 7:59"},{"id":"ORD-7965","customer":"Timothy Thomas","name":"Cake","category":"Dessert","qty":5,"price":6.64,"total":33.199999999999996,"method":"Online Payment","time":"4/22/2025 0:59"},{"id":"ORD-4803","customer":"Denise Ortega","name":"Ice Cream","category":"Dessert","qty":5,"price":7.76,"total":38.8,"method":"Online Payment","time":"4/17/2025 12:31"},{"id":"ORD-9593","customer":"Jamie Phillips","name":"Fries","category":"Starter","qty":5,"price":12.02,"total":60.099999999999994,"method":"Debit Card","time":"1/9/2025 13:54"},{"id":"ORD-6247","customer":"Ryan Zavala","name":"Pizza","category":"Main","qty":5,"price":8.54,"total":42.699999999999996,"method":"Debit Card","time":"1/11/2025 5:34"},{"id":"ORD-6030","customer":"Corey Roberts","name":"Salad","category":"Starter","qty":1,"price":20.33,"total":20.33,"method":"Cash","time":"3/26/2025 9:27"},{"id":"ORD-3546","customer":"Julie Hale","name":"Ice Cream","category":"Dessert","qty":5,"price":3.44,"total":17.2,"method":"Credit Card","time":"8/13/2025 23:44"},{"id":"ORD-1425","customer":"Jeanette Hayes","name":"Ice Cream","category":"Dessert","qty":3,"price":24.52,"total":73.56,"method":"Debit Card","time":"7/10/2025 19:21"},{"id":"ORD-1909","customer":"Jonathan Smith","name":"Soup","category":"Starter","qty":4,"price":16.89,"total":67.56,"method":"Credit Card","time":"2/21/2025 23:08"},{"id":"ORD-4165","customer":"Ashley Swanson","name":"Burger","category":"Main","qty":5,"price":19.01,"total":95.050000000000011,"method":"Cash","time":"1/26/2025 1:02"},{"id":"ORD-7976","customer":"Ronald Floyd","name":"Pizza","category":"Main","qty":4,"price":4.07,"total":16.28,"method":"Online Payment","time":"7/22/2025 17:45"},{"id":"ORD-5095","customer":"Mrs. Amber Hansen","name":"Cake","category":"Dessert","qty":3,"price":18.92,"total":56.760000000000005,"method":"Credit Card","time":"3/28/2025 17:29"},{"id":"ORD-7910","customer":"Christopher Ruiz","name":"Salad","category":"Starter","qty":1,"price":15.78,"total":15.78,"method":"Online Payment","time":"1/18/2025 18:55"},{"id":"ORD-4183","customer":"Teresa Garcia","name":"Pizza","category":"Main","qty":2,"price":7.16,"total":14.32,"method":"Credit Card","time":"5/26/2025 23:29"},{"id":"ORD-7301","customer":"Kimberly Tyler","name":"Fries","category":"Starter","qty":4,"price":2.81,"total":11.24,"method":"Credit Card","time":"1/24/2025 10:51"},{"id":"ORD-3565","customer":"Malik Rodriguez","name":"Brownie","category":"Dessert","qty":3,"price":12.74,"total":38.22,"method":"Cash","time":"2/3/2025 0:32"},{"id":"ORD-2365","customer":"John Garcia","name":"Cake","category":"Dessert","qty":4,"price":16.17,"total":64.68,"method":"Credit Card","time":"3/2/2025 6:13"},{"id":"ORD-4559","customer":"Daniel Jennings","name":"Fries","category":"Starter","qty":3,"price":20.32,"total":60.96,"method":"Cash","time":"7/13/2025 12:15"},{"id":"ORD-5831","customer":"Crystal Collier","name":"Salad","category":"Starter","qty":1,"price":6.23,"total":6.23,"method":"Credit Card","time":"5/24/2025 8:50"},{"id":"ORD-3293","customer":"Paul Cook","name":"Burger","category":"Main","qty":5,"price":6.91,"total":34.55,"method":"Credit Card","time":"3/21/2025 2:02"},{"id":"ORD-2458","customer":"Robert James","name":"Burger","category":"Main","qty":2,"price":18.83,"total":37.66,"method":"Online Payment","time":"1/28/2025 21:40"},{"id":"ORD-6672","customer":"Martin Estrada","name":"Brownie","category":"Dessert","qty":1,"price":8.92,"total":8.92,"method":"Debit Card","time":"2/5/2025 1:29"},{"id":"ORD-5547","customer":"Carmen Gonzalez","name":"Salad","category":"Starter","qty":1,"price":20.57,"total":20.57,"method":"Debit Card","time":"2/26/2025 19:03"},{"id":"ORD-4050","customer":"Deborah Morris","name":"Fries","category":"Starter","qty":5,"price":5.92,"total":29.6,"method":"Online Payment","time":"1/31/2025 10:05"},{"id":"ORD-8255","customer":"Kimberly Barnett","name":"Pasta","category":"Main","qty":5,"price":20.85,"total":104.25,"method":"Credit Card","time":"5/9/2025 5:01"},{"id":"ORD-1878","customer":"Diana Fry","name":"Pizza","category":"Main","qty":2,"price":24.7,"total":49.4,"method":"Debit Card","time":"4/30/2025 21:17"},{"id":"ORD-3188","customer":"Jonathan Jones","name":"Soup","category":"Starter","qty":4,"price":11.67,"total":46.68,"method":"Debit Card","time":"4/24/2025 14:37"},{"id":"ORD-4274","customer":"Shane Gallegos MD","name":"Burger","category":"Main","qty":4,"price":8.19,"total":32.76,"method":"Online Payment","time":"6/16/2025 4:03"},{"id":"ORD-4484","customer":"Amanda Jones","name":"Pizza","category":"Main","qty":5,"price":11.26,"total":56.3,"method":"Cash","time":"5/30/2025 11:32"},{"id":"ORD-9578","customer":"Christopher Rodriguez","name":"Salad","category":"Starter","qty":2,"price":2.08,"total":4.16,"method":"Debit Card","time":"8/13/2025 11:41"},{"id":"ORD-8184","customer":"Amanda Keller","name":"Brownie","category":"Dessert","qty":2,"price":8.43,"total":16.86,"method":"Debit Card","time":"1/7/2025 5:36"},{"id":"ORD-5559","customer":"Autumn Robinson","name":"Cake","category":"Dessert","qty":1,"price":20.93,"total":20.93,"method":"Debit Card","time":"4/13/2025 2:12"},{"id":"ORD-9674","customer":"Ashley Hull","name":"Pizza","category":"Main","qty":4,"price":23.01,"total":92.04,"method":"Credit Card","time":"7/24/2025 5:14"},{"id":"ORD-6807","customer":"Jose Kane","name":"Fries","category":"Starter","qty":4,"price":3.6,"total":14.4,"method":"Credit Card","time":"3/2/2025 16:09"},{"id":"ORD-6918","customer":"Luis Mccullough","name":"Ice Cream","category":"Dessert","qty":3,"price":11.34,"total":34.019999999999996,"method":"Cash","time":"6/18/2025 10:36"},{"id":"ORD-6578","customer":"Derek Delgado","name":"Fries","category":"Starter","qty":4,"price":16.74,"total":66.96,"method":"Cash","time":"1/29/2025 18:05"},{"id":"ORD-8280","customer":"Shannon Mueller","name":"Pizza","category":"Main","qty":2,"price":22.99,"total":45.98,"method":"Cash","time":"3/22/2025 4:57"},{"id":"ORD-6212","customer":"Stephen Campbell","name":"Burger","category":"Main","qty":1,"price":18.24,"total":18.24,"method":"Cash","time":"3/5/2025 0:09"},{"id":"ORD-4844","customer":"Anthony Wilson","name":"Fries","category":"Starter","qty":3,"price":15.93,"total":47.79,"method":"Credit Card","time":"5/30/2025 5:29"},{"id":"ORD-9816","customer":"Katelyn Brown","name":"Burger","category":"Main","qty":5,"price":5.63,"total":28.15,"method":"Cash","time":"6/13/2025 3:41"},{"id":"ORD-3339","customer":"Alexander Wallace","name":"Pasta","category":"Main","qty":3,"price":20.01,"total":60.03,"method":"Online Payment","time":"7/18/2025 18:47"},{"id":"ORD-9586","customer":"Sarah Ponce","name":"Pizza","category":"Main","qty":4,"price":22.44,"total":89.76,"method":"Online Payment","time":"2/21/2025 9:55"},{"id":"ORD-1055","customer":"David Gutierrez","name":"Ice Cream","category":"Dessert","qty":5,"price":3.97,"total":19.85,"method":"Online Payment","time":"1/8/2025 22:56"},{"id":"ORD-3304","customer":"Ashley Davis","name":"Pasta","category":"Main","qty":5,"price":24.02,"total":120.1,"method":"Online Payment","time":"6/7/2025 16:06"},{"id":"ORD-4961","customer":"Ricky Jacobs","name":"Pizza","category":"Main","qty":5,"price":17,"total":85,"method":"Debit Card","time":"7/27/2025 19:57"},{"id":"ORD-3402","customer":"Mrs. Kristi Myers","name":"Pasta","category":"Main","qty":2,"price":21.07,"total":42.14,"method":"Cash","time":"2/4/2025 8:47"},{"id":"ORD-2513","customer":"Anthony Wells","name":"Pizza","category":"Main","qty":1,"price":3.89,"total":3.89,"method":"Online Payment","time":"5/26/2025 18:30"},{"id":"ORD-5747","customer":"Richard Rodriguez","name":"Ice Cream","category":"Dessert","qty":2,"price":8.57,"total":17.14,"method":"Credit Card","time":"4/10/2025 12:57"},{"id":"ORD-9319","customer":"John Mckinney","name":"Ice Cream","category":"Dessert","qty":4,"price":14.17,"total":56.68,"method":"Online Payment","time":"1/28/2025 8:27"},{"id":"ORD-6092","customer":"Timothy Miller","name":"Fries","category":"Starter","qty":5,"price":21.43,"total":107.15,"method":"Cash","time":"7/11/2025 4:42"},{"id":"ORD-6389","customer":"Gerald Watson","name":"Soup","category":"Starter","qty":5,"price":14.74,"total":73.7,"method":"Cash","time":"7/16/2025 9:55"},{"id":"ORD-7554","customer":"Maurice Lyons","name":"Pasta","category":"Main","qty":4,"price":2.69,"total":10.76,"method":"Credit Card","time":"1/12/2025 7:18"},{"id":"ORD-6939","customer":"Tracy Bryant","name":"Fries","category":"Starter","qty":1,"price":6.67,"total":6.67,"method":"Credit Card","time":"1/28/2025 9:19"},{"id":"ORD-1681","customer":"Tabitha Bernard","name":"Pasta","category":"Main","qty":2,"price":14.85,"total":29.7,"method":"Debit Card","time":"8/11/2025 18:18"},{"id":"ORD-5080","customer":"Jean Morris","name":"Ice Cream","category":"Dessert","qty":2,"price":3.79,"total":7.58,"method":"Debit Card","time":"1/28/2025 13:23"},{"id":"ORD-2945","customer":"Adam Klein","name":"Pizza","category":"Main","qty":5,"price":13.3,"total":66.5,"method":"Cash","time":"2/1/2025 3:46"},{"id":"ORD-3193","customer":"Matthew Lara","name":"Burger","category":"Main","qty":4,"price":14.15,"total":56.6,"method":"Online Payment","time":"1/13/2025 7:45"},{"id":"ORD-1270","customer":"Christopher Noble","name":"Brownie","category":"Dessert","qty":2,"price":4.1,"total":8.2,"method":"Cash","time":"6/17/2025 20:57"},{"id":"ORD-8290","customer":"Jeanette Ramirez","name":"Soup","category":"Starter","qty":2,"price":16.98,"total":33.96,"method":"Credit Card","time":"3/20/2025 14:17"},{"id":"ORD-6279","customer":"Scott Petty","name":"Brownie","category":"Dessert","qty":1,"price":23.87,"total":23.87,"method":"Credit Card","time":"3/8/2025 17:02"},{"id":"ORD-6329","customer":"James Thomas","name":"Burger","category":"Main","qty":3,"price":3.26,"total":9.78,"method":"Online Payment","time":"1/18/2025 21:53"},{"id":"ORD-5845","customer":"Alicia Clark","name":"Soup","category":"Starter","qty":5,"price":10.83,"total":54.15,"method":"Credit Card","time":"4/12/2025 0:03"},{"id":"ORD-6490","customer":"Deborah Green","name":"Pizza","category":"Main","qty":5,"price":4.09,"total":20.45,"method":"Online Payment","time":"2/21/2025 2:59"},{"id":"ORD-2227","customer":"Melissa Curry","name":"Brownie","category":"Dessert","qty":1,"price":11.66,"total":11.66,"method":"Online Payment","time":"3/1/2025 22:30"},{"id":"ORD-5913","customer":"Danielle Carey","name":"Soup","category":"Starter","qty":2,"price":6.12,"total":12.24,"method":"Credit Card","time":"7/14/2025 12:38"},{"id":"ORD-6263","customer":"Jaime Cook","name":"Salad","category":"Starter","qty":5,"price":6.99,"total":34.95,"method":"Cash","time":"3/14/2025 6:35"},{"id":"ORD-4937","customer":"Caleb Little","name":"Cake","category":"Dessert","qty":5,"price":16.07,"total":80.35,"method":"Credit Card","time":"2/15/2025 0:38"},{"id":"ORD-7016","customer":"Melinda Levine","name":"Fries","category":"Starter","qty":5,"price":9,"total":45,"method":"Credit Card","time":"1/29/2025 10:09"},{"id":"ORD-7426","customer":"Andrew Reilly","name":"Soup","category":"Starter","qty":3,"price":19.13,"total":57.39,"method":"Debit Card","time":"3/22/2025 14:22"},{"id":"ORD-4296","customer":"Jeffrey Hernandez","name":"Salad","category":"Starter","qty":1,"price":13.44,"total":13.44,"method":"Online Payment","time":"1/8/2025 12:57"},{"id":"ORD-9305","customer":"Jonathan Lynch","name":"Cake","category":"Dessert","qty":1,"price":5.14,"total":5.14,"method":"Credit Card","time":"7/27/2025 3:31"},{"id":"ORD-4389","customer":"Ashley Dominguez","name":"Fries","category":"Starter","qty":3,"price":24.74,"total":74.22,"method":"Debit Card","time":"3/10/2025 15:57"},{"id":"ORD-9369","customer":"Michelle Harris","name":"Burger","category":"Main","qty":5,"price":20.75,"total":103.75,"method":"Credit Card","time":"6/15/2025 23:04"},{"id":"ORD-5293","customer":"John Fisher","name":"Pizza","category":"Main","qty":3,"price":19.29,"total":57.87,"method":"Credit Card","time":"2/18/2025 8:39"},{"id":"ORD-6341","customer":"Patrick Gibson","name":"Pasta","category":"Main","qty":4,"price":16.48,"total":65.92,"method":"Cash","time":"1/20/2025 20:30"},{"id":"ORD-7046","customer":"Jeremy Johnson","name":"Pasta","category":"Main","qty":2,"price":13.69,"total":27.38,"method":"Cash","time":"4/13/2025 18:17"},{"id":"ORD-8482","customer":"Alexis Williams","name":"Cake","category":"Dessert","qty":1,"price":17.95,"total":17.95,"method":"Credit Card","time":"3/14/2025 4:14"},{"id":"ORD-1815","customer":"Veronica Pitts","name":"Brownie","category":"Dessert","qty":1,"price":16.84,"total":16.84,"method":"Online Payment","time":"5/22/2025 14:10"},{"id":"ORD-3912","customer":"Wesley Walters","name":"Pasta","category":"Main","qty":3,"price":4.5,"total":13.5,"method":"Debit Card","time":"3/5/2025 10:53"},{"id":"ORD-2740","customer":"Mark Santiago","name":"Soup","category":"Starter","qty":4,"price":20.47,"total":81.88,"method":"Online Payment","time":"7/20/2025 2:22"},{"id":"ORD-5509","customer":"Jason Rocha","name":"Pizza","category":"Main","qty":3,"price":17.18,"total":51.54,"method":"Credit Card","time":"4/27/2025 11:43"},{"id":"ORD-7469","customer":"Jasmine Sharp","name":"Fries","category":"Starter","qty":3,"price":16.38,"total":49.14,"method":"Cash","time":"1/20/2025 21:57"},{"id":"ORD-8216","customer":"Allison Lynch","name":"Burger","category":"Main","qty":4,"price":4.46,"total":17.84,"method":"Cash","time":"7/3/2025 4:25"},{"id":"ORD-7631","customer":"Stacy Wagner","name":"Fries","category":"Starter","qty":1,"price":18.78,"total":18.78,"method":"Online Payment","time":"8/11/2025 15:20"},{"id":"ORD-1383","customer":"Elaine Wong","name":"Cake","category":"Dessert","qty":2,"price":23.5,"total":47,"method":"Online Payment","time":"6/12/2025 22:00"},{"id":"ORD-6590","customer":"Jason Hill","name":"Soup","category":"Starter","qty":5,"price":17.04,"total":85.199999999999989,"method":"Debit Card","time":"3/29/2025 16:25"},{"id":"ORD-5766","customer":"Robert Glover","name":"Brownie","category":"Dessert","qty":5,"price":6.02,"total":30.099999999999998,"method":"Debit Card","time":"1/25/2025 20:37"},{"id":"ORD-6863","customer":"Marisa Chang","name":"Fries","category":"Starter","qty":1,"price":16.38,"total":16.38,"method":"Debit Card","time":"3/27/2025 12:16"},{"id":"ORD-2443","customer":"Charles Johnson","name":"Pizza","category":"Main","qty":1,"price":5.37,"total":5.37,"method":"Credit Card","time":"2/15/2025 22:47"},{"id":"ORD-7019","customer":"Guy Gay","name":"Burger","category":"Main","qty":4,"price":21.44,"total":85.76,"method":"Debit Card","time":"7/25/2025 22:43"},{"id":"ORD-8968","customer":"Karen Cain","name":"Pizza","category":"Main","qty":1,"price":16.31,"total":16.31,"method":"Online Payment","time":"3/23/2025 15:16"},{"id":"ORD-2795","customer":"Ashley Poole","name":"Ice Cream","category":"Dessert","qty":1,"price":4.6,"total":4.6,"method":"Cash","time":"4/30/2025 3:41"},{"id":"ORD-7004","customer":"Wanda Gould","name":"Pasta","category":"Main","qty":3,"price":12.29,"total":36.87,"method":"Online Payment","time":"5/11/2025 10:45"},{"id":"ORD-8828","customer":"Bailey Pearson","name":"Salad","category":"Starter","qty":1,"price":13.11,"total":13.11,"method":"Cash","time":"4/14/2025 6:03"},{"id":"ORD-5892","customer":"David Rodriguez","name":"Cake","category":"Dessert","qty":5,"price":22.63,"total":113.14999999999999,"method":"Credit Card","time":"4/10/2025 14:07"},{"id":"ORD-8740","customer":"Ashley Wilson","name":"Cake","category":"Dessert","qty":5,"price":12.26,"total":61.3,"method":"Credit Card","time":"2/9/2025 21:00"},{"id":"ORD-5294","customer":"Christopher Romero","name":"Burger","category":"Main","qty":3,"price":11.86,"total":35.58,"method":"Cash","time":"5/9/2025 14:13"},{"id":"ORD-2391","customer":"Denise Thompson","name":"Salad","category":"Starter","qty":1,"price":9.02,"total":9.02,"method":"Debit Card","time":"1/4/2025 1:09"},{"id":"ORD-3639","customer":"Billy Wade","name":"Ice Cream","category":"Dessert","qty":1,"price":9.7,"total":9.7,"method":"Cash","time":"3/5/2025 6:04"},{"id":"ORD-6792","customer":"Jason Martin","name":"Soup","category":"Starter","qty":4,"price":8.76,"total":35.04,"method":"Online Payment","time":"3/18/2025 13:25"},{"id":"ORD-2330","customer":"Patricia Jenkins","name":"Ice Cream","category":"Dessert","qty":1,"price":10.11,"total":10.11,"method":"Online Payment","time":"5/16/2025 19:43"},{"id":"ORD-3834","customer":"Veronica Bray","name":"Fries","category":"Starter","qty":3,"price":7.91,"total":23.73,"method":"Cash","time":"2/8/2025 4:06"},{"id":"ORD-4060","customer":"Emily Jackson","name":"Ice Cream","category":"Dessert","qty":4,"price":13.71,"total":54.84,"method":"Online Payment","time":"4/24/2025 5:16"},{"id":"ORD-6280","customer":"Julie Tucker","name":"Ice Cream","category":"Dessert","qty":1,"price":16.94,"total":16.94,"method":"Cash","time":"7/15/2025 23:05"},{"id":"ORD-8460","customer":"Christopher Dunlap","name":"Soup","category":"Starter","qty":5,"price":24.88,"total":124.39999999999999,"method":"Online Payment","time":"3/3/2025 8:36"},{"id":"ORD-8196","customer":"Michele Ball","name":"Brownie","category":"Dessert","qty":1,"price":13.91,"total":13.91,"method":"Online Payment","time":"4/9/2025 17:49"},{"id":"ORD-8927","customer":"Courtney Patterson","name":"Soup","category":"Starter","qty":1,"price":18.17,"total":18.17,"method":"Cash","time":"6/29/2025 16:52"},{"id":"ORD-4908","customer":"Christina Garcia","name":"Ice Cream","category":"Dessert","qty":4,"price":2.51,"total":10.04,"method":"Online Payment","time":"1/28/2025 14:45"},{"id":"ORD-9888","customer":"Timothy Harris","name":"Pasta","category":"Main","qty":1,"price":13.86,"total":13.86,"method":"Debit Card","time":"6/3/2025 18:34"},{"id":"ORD-4250","customer":"Amber Gomez","name":"Brownie","category":"Dessert","qty":2,"price":2.62,"total":5.24,"method":"Credit Card","time":"3/5/2025 10:31"},{"id":"ORD-9625","customer":"Matthew Rogers","name":"Pizza","category":"Main","qty":1,"price":16.55,"total":16.55,"method":"Debit Card","time":"6/3/2025 2:37"},{"id":"ORD-1812","customer":"Dr. James Garza","name":"Burger","category":"Main","qty":4,"price":22.68,"total":90.72,"method":"Cash","time":"7/27/2025 21:00"},{"id":"ORD-9969","customer":"Monica Hill","name":"Fries","category":"Starter","qty":3,"price":9.42,"total":28.259999999999998,"method":"Debit Card","time":"6/7/2025 9:10"},{"id":"ORD-6634","customer":"Sara Graham","name":"Pasta","category":"Main","qty":5,"price":24.87,"total":124.35000000000001,"method":"Credit Card","time":"6/2/2025 10:53"},{"id":"ORD-2710","customer":"Amy Browning","name":"Pasta","category":"Main","qty":3,"price":15.26,"total":45.78,"method":"Credit Card","time":"6/5/2025 20:32"},{"id":"ORD-9737","customer":"Daniel Fowler","name":"Salad","category":"Starter","qty":1,"price":9.07,"total":9.07,"method":"Credit Card","time":"4/23/2025 6:37"},{"id":"ORD-9001","customer":"Geoffrey Jenkins","name":"Pasta","category":"Main","qty":5,"price":11.9,"total":59.5,"method":"Online Payment","time":"6/4/2025 21:40"},{"id":"ORD-2723","customer":"Tamara Wu","name":"Soup","category":"Starter","qty":5,"price":12.25,"total":61.25,"method":"Online Payment","time":"2/11/2025 2:01"},{"id":"ORD-8964","customer":"Frank Pena","name":"Pasta","category":"Main","qty":4,"price":3.5,"total":14,"method":"Online Payment","time":"7/31/2025 12:30"},{"id":"ORD-2894","customer":"Julie Watson DVM","name":"Ice Cream","category":"Dessert","qty":2,"price":18.21,"total":36.42,"method":"Online Payment","time":"3/12/2025 13:32"},{"id":"ORD-2849","customer":"Jasmine Harvey","name":"Brownie","category":"Dessert","qty":1,"price":7.33,"total":7.33,"method":"Cash","time":"1/21/2025 11:10"},{"id":"ORD-4870","customer":"Casey Jones","name":"Cake","category":"Dessert","qty":2,"price":8.52,"total":17.04,"method":"Online Payment","time":"1/25/2025 7:34"},{"id":"ORD-4224","customer":"Carlos Downs","name":"Pasta","category":"Main","qty":4,"price":24.36,"total":97.44,"method":"Debit Card","time":"1/22/2025 1:14"},{"id":"ORD-3217","customer":"Michael Smith","name":"Brownie","category":"Dessert","qty":4,"price":9.4,"total":37.6,"method":"Debit Card","time":"6/11/2025 14:28"},{"id":"ORD-5467","customer":"Curtis Brown","name":"Fries","category":"Starter","qty":2,"price":6.3,"total":12.6,"method":"Debit Card","time":"2/19/2025 13:31"},{"id":"ORD-1574","customer":"Amanda Waters","name":"Salad","category":"Starter","qty":2,"price":18.47,"total":36.94,"method":"Credit Card","time":"7/8/2025 16:06"},{"id":"ORD-2799","customer":"William Collins","name":"Ice Cream","category":"Dessert","qty":1,"price":13.62,"total":13.62,"method":"Cash","time":"6/25/2025 13:54"},{"id":"ORD-7981","customer":"Wesley Jimenez","name":"Fries","category":"Starter","qty":5,"price":9.07,"total":45.35,"method":"Credit Card","time":"4/24/2025 0:36"},{"id":"ORD-2085","customer":"Karen Sullivan","name":"Salad","category":"Starter","qty":5,"price":6.46,"total":32.3,"method":"Debit Card","time":"6/6/2025 22:35"},{"id":"ORD-1708","customer":"Daniel Flores","name":"Burger","category":"Main","qty":1,"price":8.13,"total":8.13,"method":"Online Payment","time":"4/29/2025 9:53"},{"id":"ORD-2279","customer":"Kristy Nash","name":"Pizza","category":"Main","qty":3,"price":14.58,"total":43.74,"method":"Credit Card","time":"2/27/2025 17:15"},{"id":"ORD-9513","customer":"Lisa Walters","name":"Brownie","category":"Dessert","qty":2,"price":9.81,"total":19.62,"method":"Debit Card","time":"3/23/2025 18:38"},{"id":"ORD-1936","customer":"Kenneth Miranda","name":"Burger","category":"Main","qty":1,"price":7.43,"total":7.43,"method":"Credit Card","time":"8/10/2025 0:07"},{"id":"ORD-9175","customer":"Mark Smith","name":"Cake","category":"Dessert","qty":4,"price":16.02,"total":64.08,"method":"Credit Card","time":"7/28/2025 6:31"},{"id":"ORD-1263","customer":"Mike Blackwell","name":"Pizza","category":"Main","qty":1,"price":19.62,"total":19.62,"method":"Online Payment","time":"4/29/2025 19:17"},{"id":"ORD-7725","customer":"Larry Perry MD","name":"Pizza","category":"Main","qty":2,"price":5.31,"total":10.62,"method":"Credit Card","time":"1/23/2025 14:59"},{"id":"ORD-5133","customer":"Diane Myers","name":"Burger","category":"Main","qty":4,"price":3.18,"total":12.72,"method":"Cash","time":"1/16/2025 5:47"},{"id":"ORD-3356","customer":"Deborah Salazar","name":"Fries","category":"Starter","qty":4,"price":12.8,"total":51.2,"method":"Debit Card","time":"6/5/2025 19:11"},{"id":"ORD-9879","customer":"Joseph Barnes","name":"Ice Cream","category":"Dessert","qty":3,"price":4.05,"total":12.149999999999999,"method":"Cash","time":"6/15/2025 5:15"},{"id":"ORD-7792","customer":"Brandon King","name":"Salad","category":"Starter","qty":1,"price":6.8,"total":6.8,"method":"Debit Card","time":"7/14/2025 14:41"},{"id":"ORD-6272","customer":"Vicki Taylor","name":"Ice Cream","category":"Dessert","qty":2,"price":3.8,"total":7.6,"method":"Online Payment","time":"8/3/2025 20:50"},{"id":"ORD-7194","customer":"Christina Adams","name":"Pasta","category":"Main","qty":5,"price":18.18,"total":90.9,"method":"Cash","time":"2/27/2025 13:51"},{"id":"ORD-4195","customer":"Brian Smith","name":"Brownie","category":"Dessert","qty":1,"price":21.71,"total":21.71,"method":"Debit Card","time":"3/3/2025 22:26"},{"id":"ORD-7535","customer":"Corey Rodriguez","name":"Salad","category":"Starter","qty":2,"price":22.45,"total":44.9,"method":"Cash","time":"4/8/2025 9:28"},{"id":"ORD-2318","customer":"Christopher Scott","name":"Soup","category":"Starter","qty":5,"price":13.95,"total":69.75,"method":"Debit Card","time":"3/12/2025 7:38"},{"id":"ORD-7659","customer":"Susan Carter","name":"Pasta","category":"Main","qty":1,"price":16.06,"total":16.06,"method":"Cash","time":"8/6/2025 17:35"},{"id":"ORD-8279","customer":"Richard Roberts","name":"Burger","category":"Main","qty":2,"price":12.61,"total":25.22,"method":"Credit Card","time":"8/4/2025 0:41"},{"id":"ORD-4525","customer":"Kimberly Carter","name":"Salad","category":"Starter","qty":5,"price":23.15,"total":115.75,"method":"Credit Card","time":"3/17/2025 9:05"},{"id":"ORD-5166","customer":"Thomas Burch","name":"Ice Cream","category":"Dessert","qty":1,"price":11.52,"total":11.52,"method":"Credit Card","time":"1/12/2025 8:32"},{"id":"ORD-5188","customer":"Sarah Baker","name":"Fries","category":"Starter","qty":5,"price":17.43,"total":87.15,"method":"Online Payment","time":"6/24/2025 16:22"},{"id":"ORD-9748","customer":"Wesley Le","name":"Cake","category":"Dessert","qty":3,"price":24.03,"total":72.09,"method":"Credit Card","time":"7/4/2025 17:02"},{"id":"ORD-5520","customer":"Michael Robinson","name":"Pasta","category":"Main","qty":2,"price":7.19,"total":14.38,"method":"Credit Card","time":"3/29/2025 13:20"},{"id":"ORD-4959","customer":"Jennifer Pearson","name":"Salad","category":"Starter","qty":3,"price":11.61,"total":34.83,"method":"Cash","time":"4/20/2025 22:52"},{"id":"ORD-9101","customer":"Laura Valdez","name":"Burger","category":"Main","qty":3,"price":4.78,"total":14.34,"method":"Online Payment","time":"7/28/2025 0:33"},{"id":"ORD-5098","customer":"Christina Johnson","name":"Pasta","category":"Main","qty":5,"price":10.46,"total":52.300000000000004,"method":"Debit Card","time":"7/30/2025 11:33"},{"id":"ORD-1084","customer":"Eric Nguyen","name":"Pizza","category":"Main","qty":4,"price":22.41,"total":89.64,"method":"Online Payment","time":"3/24/2025 1:48"},{"id":"ORD-7476","customer":"William Cross","name":"Salad","category":"Starter","qty":4,"price":22.46,"total":89.84,"method":"Cash","time":"4/28/2025 20:25"},{"id":"ORD-1066","customer":"Melissa Duncan","name":"Fries","category":"Starter","qty":2,"price":22.97,"total":45.94,"method":"Debit Card","time":"7/6/2025 8:10"},{"id":"ORD-1388","customer":"David Robinson","name":"Cake","category":"Dessert","qty":4,"price":22.78,"total":91.12,"method":"Cash","time":"6/13/2025 15:22"},{"id":"ORD-8526","customer":"Jane Guzman","name":"Salad","category":"Starter","qty":1,"price":15.84,"total":15.84,"method":"Cash","time":"6/17/2025 21:22"},{"id":"ORD-5252","customer":"Lisa Gregory","name":"Fries","category":"Starter","qty":2,"price":24.51,"total":49.02,"method":"Cash","time":"7/27/2025 11:06"},{"id":"ORD-9798","customer":"Mark Randolph","name":"Cake","category":"Dessert","qty":5,"price":10.53,"total":52.65,"method":"Cash","time":"4/17/2025 18:30"},{"id":"ORD-2065","customer":"Jade Gilbert","name":"Burger","category":"Main","qty":4,"price":19.86,"total":79.44,"method":"Online Payment","time":"1/2/2025 10:36"},{"id":"ORD-5103","customer":"Brian Hernandez","name":"Brownie","category":"Dessert","qty":3,"price":13.97,"total":41.910000000000004,"method":"Online Payment","time":"5/9/2025 18:52"},{"id":"ORD-6685","customer":"Gregory Stephens","name":"Brownie","category":"Dessert","qty":1,"price":17.35,"total":17.35,"method":"Debit Card","time":"6/24/2025 0:55"},{"id":"ORD-3640","customer":"Marvin Bonilla","name":"Pasta","category":"Main","qty":5,"price":14.17,"total":70.85,"method":"Online Payment","time":"7/24/2025 16:57"},{"id":"ORD-8700","customer":"Linda Dean","name":"Pizza","category":"Main","qty":1,"price":6.27,"total":6.27,"method":"Credit Card","time":"6/8/2025 12:54"},{"id":"ORD-5416","customer":"Casey Gonzalez","name":"Brownie","category":"Dessert","qty":4,"price":12.91,"total":51.64,"method":"Online Payment","time":"5/3/2025 5:15"},{"id":"ORD-6070","customer":"Nicholas Carter","name":"Cake","category":"Dessert","qty":3,"price":14.89,"total":44.67,"method":"Online Payment","time":"3/22/2025 7:05"},{"id":"ORD-8560","customer":"Kenneth Ferguson","name":"Pizza","category":"Main","qty":1,"price":20.26,"total":20.26,"method":"Credit Card","time":"8/7/2025 8:55"},{"id":"ORD-3609","customer":"Michael Gordon","name":"Salad","category":"Starter","qty":2,"price":15.5,"total":31,"method":"Cash","time":"3/8/2025 23:54"},{"id":"ORD-7628","customer":"Jose Macias","name":"Burger","category":"Main","qty":2,"price":22.54,"total":45.08,"method":"Credit Card","time":"5/14/2025 8:41"},{"id":"ORD-1496","customer":"David Ellis","name":"Fries","category":"Starter","qty":5,"price":20.81,"total":104.05,"method":"Credit Card","time":"5/27/2025 19:58"},{"id":"ORD-2966","customer":"Heather Collins","name":"Ice Cream","category":"Dessert","qty":2,"price":8.85,"total":17.7,"method":"Credit Card","time":"8/11/2025 14:55"},{"id":"ORD-1057","customer":"Hannah Brown","name":"Soup","category":"Starter","qty":5,"price":5.12,"total":25.6,"method":"Credit Card","time":"4/8/2025 3:59"},{"id":"ORD-7424","customer":"Derek Cooper","name":"Cake","category":"Dessert","qty":1,"price":2.51,"total":2.51,"method":"Credit Card","time":"3/16/2025 9:13"},{"id":"ORD-3765","customer":"Roberto Farrell","name":"Cake","category":"Dessert","qty":3,"price":7.48,"total":22.44,"method":"Online Payment","time":"7/16/2025 13:38"},{"id":"ORD-9130","customer":"Valerie Jones","name":"Fries","category":"Starter","qty":4,"price":18.67,"total":74.68,"method":"Online Payment","time":"2/10/2025 7:53"},{"id":"ORD-7532","customer":"Dennis Turner","name":"Brownie","category":"Dessert","qty":4,"price":23.76,"total":95.04,"method":"Online Payment","time":"8/10/2025 19:33"},{"id":"ORD-5614","customer":"Elizabeth Jones","name":"Pizza","category":"Main","qty":5,"price":8.86,"total":44.3,"method":"Cash","time":"5/4/2025 9:08"},{"id":"ORD-2647","customer":"Jennifer Snyder","name":"Fries","category":"Starter","qty":4,"price":21.58,"total":86.32,"method":"Debit Card","time":"5/1/2025 12:21"},{"id":"ORD-4367","customer":"Christopher Frederick","name":"Cake","category":"Dessert","qty":5,"price":4.4,"total":22,"method":"Cash","time":"4/5/2025 14:19"},{"id":"ORD-3517","customer":"Christopher Ali","name":"Cake","category":"Dessert","qty":2,"price":19.52,"total":39.04,"method":"Cash","time":"4/6/2025 3:15"},{"id":"ORD-8008","customer":"Paul Wright MD","name":"Pizza","category":"Main","qty":1,"price":10.08,"total":10.08,"method":"Online Payment","time":"7/22/2025 6:25"},{"id":"ORD-4569","customer":"Jonathan Turner","name":"Burger","category":"Main","qty":4,"price":19.73,"total":78.92,"method":"Credit Card","time":"3/14/2025 9:32"},{"id":"ORD-9207","customer":"Joseph Kelley","name":"Brownie","category":"Dessert","qty":4,"price":13.24,"total":52.96,"method":"Cash","time":"2/13/2025 1:16"},{"id":"ORD-1177","customer":"Janice Sanchez","name":"Soup","category":"Starter","qty":5,"price":2.44,"total":12.2,"method":"Cash","time":"4/7/2025 13:48"},{"id":"ORD-1489","customer":"James Moran","name":"Ice Cream","category":"Dessert","qty":4,"price":10,"total":40,"method":"Cash","time":"1/2/2025 15:46"},{"id":"ORD-5324","customer":"Lauren Mendez","name":"Pizza","category":"Main","qty":1,"price":22.59,"total":22.59,"method":"Online Payment","time":"1/24/2025 19:52"},{"id":"ORD-9744","customer":"Jean Miller","name":"Ice Cream","category":"Dessert","qty":5,"price":9.69,"total":48.449999999999996,"method":"Online Payment","time":"5/29/2025 12:50"},{"id":"ORD-3312","customer":"Darrell Wolfe","name":"Fries","category":"Starter","qty":2,"price":21.63,"total":43.26,"method":"Online Payment","time":"5/3/2025 15:11"},{"id":"ORD-2859","customer":"Carolyn Wright","name":"Soup","category":"Starter","qty":5,"price":23.02,"total":115.1,"method":"Cash","time":"3/29/2025 13:31"},{"id":"ORD-7900","customer":"Evan Howard","name":"Pizza","category":"Main","qty":4,"price":3.61,"total":14.44,"method":"Online Payment","time":"3/11/2025 12:11"},{"id":"ORD-6017","customer":"Norma Avila","name":"Pasta","category":"Main","qty":4,"price":20.7,"total":82.8,"method":"Credit Card","time":"7/6/2025 14:32"},{"id":"ORD-9855","customer":"Anthony Robinson","name":"Brownie","category":"Dessert","qty":5,"price":3.58,"total":17.9,"method":"Credit Card","time":"5/2/2025 7:51"},{"id":"ORD-4718","customer":"James Rose","name":"Pizza","category":"Main","qty":1,"price":5.11,"total":5.11,"method":"Credit Card","time":"4/28/2025 3:34"},{"id":"ORD-2144","customer":"Courtney Dixon","name":"Cake","category":"Dessert","qty":5,"price":13.65,"total":68.25,"method":"Cash","time":"7/10/2025 3:21"},{"id":"ORD-4700","customer":"Megan Peterson","name":"Pizza","category":"Main","qty":4,"price":18.38,"total":73.52,"method":"Online Payment","time":"7/21/2025 22:05"},{"id":"ORD-4013","customer":"Jessica Richmond","name":"Pizza","category":"Main","qty":4,"price":17.87,"total":71.48,"method":"Debit Card","time":"5/25/2025 14:25"},{"id":"ORD-6920","customer":"Jennifer Hunter","name":"Fries","category":"Starter","qty":3,"price":17.36,"total":52.08,"method":"Cash","time":"6/7/2025 11:18"},{"id":"ORD-3164","customer":"Michael Woodward","name":"Ice Cream","category":"Dessert","qty":3,"price":14.01,"total":42.03,"method":"Debit Card","time":"5/4/2025 3:28"},{"id":"ORD-9913","customer":"Kevin Walker","name":"Fries","category":"Starter","qty":2,"price":18.8,"total":37.6,"method":"Debit Card","time":"4/30/2025 5:04"},{"id":"ORD-1402","customer":"Heather Russell","name":"Brownie","category":"Dessert","qty":4,"price":15.75,"total":63,"method":"Credit Card","time":"3/12/2025 14:07"},{"id":"ORD-7920","customer":"Jennifer Santos","name":"Soup","category":"Starter","qty":1,"price":6.65,"total":6.65,"method":"Debit Card","time":"6/14/2025 20:05"},{"id":"ORD-3680","customer":"Lucas Santiago","name":"Brownie","category":"Dessert","qty":4,"price":24.79,"total":99.16,"method":"Cash","time":"5/22/2025 19:51"},{"id":"ORD-8767","customer":"Gregory Hicks MD","name":"Pizza","category":"Main","qty":2,"price":3.25,"total":6.5,"method":"Cash","time":"6/2/2025 23:01"},{"id":"ORD-8243","customer":"Anthony Armstrong","name":"Fries","category":"Starter","qty":4,"price":6.04,"total":24.16,"method":"Debit Card","time":"8/12/2025 23:49"},{"id":"ORD-9450","customer":"Pamela Moore","name":"Salad","category":"Starter","qty":3,"price":22.03,"total":66.09,"method":"Online Payment","time":"7/14/2025 12:55"},{"id":"ORD-9927","customer":"Gary Phillips","name":"Pasta","category":"Main","qty":2,"price":17.57,"total":35.14,"method":"Debit Card","time":"3/24/2025 20:55"},{"id":"ORD-2141","customer":"Jennifer Williams","name":"Pizza","category":"Main","qty":3,"price":23.69,"total":71.070000000000007,"method":"Debit Card","time":"6/17/2025 11:43"},{"id":"ORD-8174","customer":"Troy Roberts","name":"Pasta","category":"Main","qty":2,"price":7.19,"total":14.38,"method":"Credit Card","time":"4/6/2025 5:47"},{"id":"ORD-1595","customer":"Thomas Pineda","name":"Cake","category":"Dessert","qty":5,"price":19.21,"total":96.050000000000011,"method":"Cash","time":"4/27/2025 8:08"},{"id":"ORD-6626","customer":"Robert Campbell","name":"Salad","category":"Starter","qty":1,"price":21.57,"total":21.57,"method":"Cash","time":"4/20/2025 13:58"},{"id":"ORD-5816","customer":"Monique Camacho","name":"Fries","category":"Starter","qty":2,"price":4.4,"total":8.8,"method":"Debit Card","time":"2/7/2025 22:54"},{"id":"ORD-8483","customer":"Ethan Combs","name":"Ice Cream","category":"Dessert","qty":4,"price":16.21,"total":64.84,"method":"Online Payment","time":"3/5/2025 20:27"},{"id":"ORD-4002","customer":"Patrick Hammond","name":"Ice Cream","category":"Dessert","qty":4,"price":12.85,"total":51.4,"method":"Credit Card","time":"4/24/2025 9:40"},{"id":"ORD-9294","customer":"Thomas Aguirre","name":"Salad","category":"Starter","qty":4,"price":17.29,"total":69.16,"method":"Debit Card","time":"6/15/2025 6:59"},{"id":"ORD-8884","customer":"Larry Higgins","name":"Pizza","category":"Main","qty":3,"price":9.64,"total":28.92,"method":"Debit Card","time":"5/30/2025 16:30"},{"id":"ORD-4478","customer":"Donald Scott","name":"Soup","category":"Starter","qty":1,"price":12.99,"total":12.99,"method":"Online Payment","time":"6/27/2025 0:46"},{"id":"ORD-8875","customer":"Jennifer Moreno","name":"Brownie","category":"Dessert","qty":2,"price":20.3,"total":40.6,"method":"Online Payment","time":"4/16/2025 4:11"},{"id":"ORD-3775","customer":"Heather Peterson","name":"Burger","category":"Main","qty":5,"price":14.54,"total":72.699999999999989,"method":"Debit Card","time":"7/18/2025 12:26"},{"id":"ORD-6805","customer":"Michael Roberts","name":"Fries","category":"Starter","qty":1,"price":16.32,"total":16.32,"method":"Credit Card","time":"1/29/2025 3:45"},{"id":"ORD-8360","customer":"Michael Skinner","name":"Brownie","category":"Dessert","qty":4,"price":19.7,"total":78.8,"method":"Debit Card","time":"2/3/2025 0:37"},{"id":"ORD-1955","customer":"Derek Young","name":"Cake","category":"Dessert","qty":2,"price":8.64,"total":17.28,"method":"Online Payment","time":"5/11/2025 21:18"},{"id":"ORD-5940","customer":"Jeanette Flynn","name":"Pizza","category":"Main","qty":1,"price":13.85,"total":13.85,"method":"Online Payment","time":"8/10/2025 2:16"},{"id":"ORD-4403","customer":"Suzanne Graham","name":"Soup","category":"Starter","qty":2,"price":24.01,"total":48.02,"method":"Cash","time":"3/27/2025 8:24"},{"id":"ORD-2578","customer":"Brittany Watson","name":"Soup","category":"Starter","qty":1,"price":24.64,"total":24.64,"method":"Cash","time":"2/5/2025 0:37"},{"id":"ORD-9772","customer":"Cody Gonzalez","name":"Brownie","category":"Dessert","qty":5,"price":2.81,"total":14.05,"method":"Debit Card","time":"4/20/2025 18:49"},{"id":"ORD-1326","customer":"Shane Garcia","name":"Pizza","category":"Main","qty":3,"price":21.3,"total":63.900000000000006,"method":"Online Payment","time":"3/31/2025 19:58"},{"id":"ORD-2047","customer":"Miguel Mendoza","name":"Ice Cream","category":"Dessert","qty":2,"price":4.24,"total":8.48,"method":"Credit Card","time":"5/5/2025 4:18"},{"id":"ORD-5946","customer":"Timothy Reeves","name":"Ice Cream","category":"Dessert","qty":1,"price":12.57,"total":12.57,"method":"Credit Card","time":"2/11/2025 1:52"},{"id":"ORD-6314","customer":"Amanda Mahoney","name":"Burger","category":"Main","qty":4,"price":9.64,"total":38.56,"method":"Cash","time":"5/17/2025 1:26"},{"id":"ORD-6686","customer":"John Sutton","name":"Burger","category":"Main","qty":2,"price":6.44,"total":12.88,"method":"Debit Card","time":"8/4/2025 7:20"},{"id":"ORD-1439","customer":"Eric Moss","name":"Brownie","category":"Dessert","qty":5,"price":7.94,"total":39.7,"method":"Debit Card","time":"4/14/2025 2:26"},{"id":"ORD-9936","customer":"Debbie Castillo","name":"Salad","category":"Starter","qty":2,"price":15.76,"total":31.52,"method":"Credit Card","time":"2/24/2025 1:19"},{"id":"ORD-3280","customer":"Kelly Curry","name":"Ice Cream","category":"Dessert","qty":4,"price":2.06,"total":8.24,"method":"Cash","time":"4/18/2025 1:57"},{"id":"ORD-9997","customer":"Elizabeth Hunter","name":"Soup","category":"Starter","qty":1,"price":4.58,"total":4.58,"method":"Debit Card","time":"1/11/2025 0:23"},{"id":"ORD-5387","customer":"Elizabeth Frazier","name":"Soup","category":"Starter","qty":1,"price":16.58,"total":16.58,"method":"Cash","time":"4/20/2025 2:29"},{"id":"ORD-5318","customer":"Erica Browning","name":"Burger","category":"Main","qty":5,"price":2.15,"total":10.75,"method":"Credit Card","time":"6/10/2025 13:33"},{"id":"ORD-2035","customer":"James Morgan","name":"Pasta","category":"Main","qty":5,"price":12.83,"total":64.15,"method":"Credit Card","time":"3/6/2025 3:34"},{"id":"ORD-6151","customer":"Margaret Mcdowell","name":"Ice Cream","category":"Dessert","qty":2,"price":13.64,"total":27.28,"method":"Online Payment","time":"7/19/2025 3:04"},{"id":"ORD-9414","customer":"Steven Melendez","name":"Fries","category":"Starter","qty":4,"price":15.55,"total":62.2,"method":"Cash","time":"8/13/2025 15:50"},{"id":"ORD-6635","customer":"Diane Garza","name":"Pizza","category":"Main","qty":4,"price":21.66,"total":86.64,"method":"Credit Card","time":"7/12/2025 9:30"},{"id":"ORD-6244","customer":"Jason Russell","name":"Burger","category":"Main","qty":1,"price":5.86,"total":5.86,"method":"Debit Card","time":"6/25/2025 18:16"},{"id":"ORD-2902","customer":"Catherine Martinez","name":"Brownie","category":"Dessert","qty":4,"price":20.26,"total":81.04,"method":"Credit Card","time":"7/3/2025 20:17"},{"id":"ORD-8786","customer":"Thomas Huynh","name":"Ice Cream","category":"Dessert","qty":2,"price":2.27,"total":4.54,"method":"Debit Card","time":"6/15/2025 17:21"},{"id":"ORD-2814","customer":"Susan Browning","name":"Pizza","category":"Main","qty":1,"price":8.5,"total":8.5,"method":"Debit Card","time":"1/10/2025 23:10"},{"id":"ORD-5227","customer":"James Butler","name":"Soup","category":"Starter","qty":4,"price":13.64,"total":54.56,"method":"Online Payment","time":"2/12/2025 18:13"},{"id":"ORD-6096","customer":"Joseph Hamilton","name":"Brownie","category":"Dessert","qty":1,"price":2.59,"total":2.59,"method":"Online Payment","time":"7/9/2025 8:52"},{"id":"ORD-6323","customer":"Alyssa Anthony","name":"Pizza","category":"Main","qty":1,"price":21.31,"total":21.31,"method":"Cash","time":"1/15/2025 19:21"},{"id":"ORD-9836","customer":"Jerry Pineda","name":"Soup","category":"Starter","qty":3,"price":15.99,"total":47.97,"method":"Debit Card","time":"7/15/2025 15:00"},{"id":"ORD-1202","customer":"Brandy Smith","name":"Pasta","category":"Main","qty":2,"price":8.54,"total":17.08,"method":"Credit Card","time":"8/3/2025 23:47"},{"id":"ORD-7876","customer":"Ivan Haynes","name":"Soup","category":"Starter","qty":5,"price":20.54,"total":102.69999999999999,"method":"Credit Card","time":"7/23/2025 8:10"},{"id":"ORD-1509","customer":"Amber Mendez","name":"Ice Cream","category":"Dessert","qty":2,"price":18.86,"total":37.72,"method":"Online Payment","time":"8/9/2025 5:11"}];
+            document.getElementById('status-text').innerText = state.data.length.toLocaleString() + ' pesanan terdaftar di local.';
+        }
+
+        function resetData() {
+            if(confirm("Apakah Anda yakin ingin mereset semua data kembali ke default (1500 pesanan awal)?")) {
+                localStorage.removeItem('restoDataSpotify');
+                initData();
+                renderTable();
+                updateDashboard();
+            }
+        }
+
+        // ROUTING
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+
+                document.querySelectorAll('.view-pane').forEach(v => v.classList.remove('active'));
+                const targetId = e.currentTarget.getAttribute('data-target');
+                document.getElementById(targetId).classList.add('active');
+
+                // Update Header
+                const titles = {
+                    "view-dashboard": "Dashboard Analisis Restoran",
+                    "view-data": "Data Management Tracks",
+                    "view-category": "Analisis Insight: Kategori Menu",
+                    "view-payment": "Analisis Insight: Metode Pembayaran",
+                    "view-time": "Analisis Insight: Waktu Operasional"
+                };
+                document.getElementById('page-title-text').innerText = titles[targetId];
+
+                // Show/Hide Add Button
+                const topActions = document.getElementById('top-actions');
+                if(targetId === 'view-data') {
+                    topActions.innerHTML = `<button class="btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Tambah Pesanan</button>`;
+                    renderTable();
+                } else {
+                    topActions.innerHTML = '';
+                    if(targetId.includes('view-')) setTimeout(updateDashboard, 50); // Refresh charts
+                }
+            });
+        });
+
+        // DASHBOARD UPDATES
+        function updateDashboard() {
+            const data = state.data;
+            if(data.length === 0) return;
+
+            // KPIs
+            const totalRev = data.reduce((sum, row) => sum + row.total, 0);
+            document.getElementById('kpi-orders').innerText = data.length.toLocaleString();
+            document.getElementById('kpi-revenue').innerText = formatUSD(totalRev);
+            document.getElementById('kpi-avg').innerText = formatUSD(totalRev / data.length);
+
+            const itemCounts = {};
+            data.forEach(r => itemCounts[r.name] = (itemCounts[r.name] || 0) + r.qty);
+            const topItem = Object.keys(itemCounts).reduce((a, b) => itemCounts[a] > itemCounts[b] ? a : b);
+            document.getElementById('kpi-top-item').innerText = topItem;
+
+            // Chart Data Prep
+            const catSums = { "Main":0, "Dessert":0, "Starter":0 };
+            const paySums = {};
+            const timeTrafic = Array(24).fill(0);
+            const monthTrafic = {};
+            
+            data.forEach(r => {
+                if(catSums[r.category] !== undefined) catSums[r.category] += r.total;
+                paySums[r.method] = (paySums[r.method] || 0) + 1;
+                
+                // Parse Time (HH:MM)
+                let timePart = r.time.includes(' ') ? r.time.split(' ')[1] : r.time;
+                const h = parseInt(timePart.split(':')[0]);
+                if(!isNaN(h)) timeTrafic[h]++;
+                
+                // Parse Date (M/D/YYYY)
+                let datePart = r.time.includes(' ') ? r.time.split(' ')[0] : '';
+                if(datePart && datePart.includes('/')) {
+                    const parts = datePart.split('/');
+                    if(parts.length >= 3) {
+                        const month = parts[0].padStart(2, '0');
+                        const year = parts[2];
+                        const my = `${month}-${year}`;
+                        monthTrafic[my] = (monthTrafic[my] || 0) + 1;
+                    }
+                }
+            });
+
+            const top5 = Object.entries(itemCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+            // Render Charts Helper
+            const createChart = (id, type, config) => {
+                if(!document.getElementById(id)) return;
+                const ctx = document.getElementById(id).getContext('2d');
+                if(state.charts[id]) state.charts[id].destroy();
+                Chart.defaults.color = '#5c4c43';
+                Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+                
+                state.charts[id] = new Chart(ctx, {
+                    type: type,
+                    data: config.data,
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: '#9cb1a6' } } },
+                        ...config.options
+                    }
+                });
+            };
+
+            // 1. Top 5 Menu (Bar)
+            createChart('dashTopMenuChart', 'bar', {
+                data: {
+                    labels: top5.map(x=>x[0]),
+                    datasets: [{ label: 'Unit Terjual', data: top5.map(x=>x[1]), backgroundColor: '#EFA020', borderRadius: 4 }]
+                },
+                options: { scales: { y: { beginAtZero: true, grid: {color: '#e6ddd6'} }, x: { grid: {display:false} } }, plugins: {legend: {display:false}} }
+            });
+
+            // 2. Category Dist (Doughnut)
+            createChart('dashCatChart', 'doughnut', {
+                data: {
+                    labels: Object.keys(catSums),
+                    datasets: [{ data: Object.values(catSums), backgroundColor: ['#EFA020', '#A02B2B', '#e74c3c'], borderWidth: 0 }]
+                },
+                options: {
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#9cb1a6' } },
+                        tooltip: { callbacks: { label: function(context) {
+                            let sum = context.dataset.data.reduce((a, b) => a + b, 0);
+                            let percentage = (context.parsed * 100 / sum).toFixed(1) + "%";
+                            return context.label + ': ' + formatUSD(context.parsed) + ' (' + percentage + ')';
+                        }}}
+                    }
+                }
+            });
+
+            // 3. Payment Methods (Bar)
+            createChart('dashPayChart', 'bar', {
+                data: {
+                    labels: Object.keys(paySums),
+                    datasets: [{ data: Object.values(paySums), backgroundColor: ['#EFA020', '#3498db', '#A02B2B', '#e74c3c'], borderRadius: 4 }]
+                },
+                options: { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: {color: '#e6ddd6'} }, y: { grid: {display:false} } }, plugins: {legend: {display:false}} }
+            });
+
+            // Insight Calculations
+            const catQtySums = { "Main":0, "Dessert":0, "Starter":0 };
+            const payTotals = {};
+            data.forEach(r => {
+                if(catQtySums[r.category] !== undefined) catQtySums[r.category] += r.qty;
+                payTotals[r.method] = (payTotals[r.method] || 0) + r.total;
+            });
+            const payAvg = Object.keys(paySums).map(k => payTotals[k] / paySums[k]);
+
+            // Insight View Charts
+            createChart('insightCatRevChart', 'bar', {
+                data: {
+                    labels: Object.keys(catSums),
+                    datasets: [{ data: Object.values(catSums), backgroundColor: ['#EFA020', '#A02B2B', '#e74c3c'], borderWidth: 0 }]
+                },
+                options: { plugins: { legend: { display: false } } }
+            });
+            createChart('insightCatQtyChart', 'bar', {
+                data: {
+                    labels: Object.keys(catQtySums),
+                    datasets: [{ data: Object.values(catQtySums), backgroundColor: ['#EFA020', '#A02B2B', '#e74c3c'], borderWidth: 0 }]
+                },
+                options: { plugins: { legend: { display: false } } }
+            });
+
+            createChart('insightPayDistChart', 'pie', {
+                data: {
+                    labels: Object.keys(paySums),
+                    datasets: [{ data: Object.values(paySums), backgroundColor: ['#EFA020', '#3498db', '#A02B2B', '#e74c3c'], borderWidth: 0 }]
+                },
+                options: {
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#9cb1a6' } },
+                        tooltip: { callbacks: { label: function(context) {
+                            let sum = context.dataset.data.reduce((a, b) => a + b, 0);
+                            let percentage = (context.parsed * 100 / sum).toFixed(1) + "%";
+                            return context.label + ': ' + context.parsed + ' pesanan (' + percentage + ')';
+                        }}}
+                    }
+                }
+            });
+            createChart('insightPayAvgChart', 'bar', {
+                data: {
+                    labels: Object.keys(paySums),
+                    datasets: [{ label: 'Rata-rata Nominal Transaksi', data: payAvg, backgroundColor: ['#EFA020', '#3498db', '#A02B2B', '#e74c3c'], borderRadius: 4 }]
+                },
+                options: { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: {color: '#e6ddd6'} }, y: { grid: {display:false} } }, plugins: {legend: {display:false}} }
+            });
+
+                        const catAvg = Object.keys(catSums).map(k => catSums[k] / (catQtySums[k] || 1));
+            createChart('insightCatAvgPriceChart', 'bar', {
+                data: {
+                    labels: Object.keys(catSums),
+                    datasets: [{ label: 'Rata-rata Harga Item ($)', data: catAvg, backgroundColor: '#3498db', borderRadius: 4 }]
+                },
+                options: { scales: { y: { beginAtZero: true, grid: {color: '#e6ddd6'} }, x: { grid: {display:false} } }, plugins: {legend: {display:false}} }
+            });
+
+            createChart('insightPayRevChart', 'bar', {
+                data: {
+                    labels: Object.keys(paySums),
+                    datasets: [{ label: 'Total Pendapatan ($)', data: Object.keys(paySums).map(k => payTotals[k]), backgroundColor: '#EFA020', borderRadius: 4 }]
+                },
+                options: { scales: { y: { beginAtZero: true, grid: {color: '#e6ddd6'} }, x: { grid: {display:false} } }, plugins: {legend: {display:false}} }
+            });
+
+            createChart('insightTimeTraficChart', 'line', {
+                data: {
+                    labels: Array.from({length:24}, (_,i)=>`${i}:00`),
+                    datasets: [{ label: 'Trafik Pesanan', data: timeTrafic, borderColor: '#EFA020', backgroundColor: 'rgba(239, 160, 32, 0.1)', fill: true, tension: 0.4 }]
+                }
+            });
+
+            const sortedMonths = Object.keys(monthTrafic).sort((a,b) => {
+                const [mA, yA] = a.split('-');
+                const [mB, yB] = b.split('-');
+                return new Date(yA, mA - 1) - new Date(yB, mB - 1);
+            });
+
+            createChart('insightMonthTraficChart', 'line', {
+                data: {
+                    labels: sortedMonths,
+                    datasets: [{ label: 'Trafik Pesanan Bulanan', data: sortedMonths.map(m => monthTrafic[m]), borderColor: '#3498db', backgroundColor: 'rgba(52, 152, 219, 0.1)', fill: true, tension: 0.4 }]
+                }
+            });
+        }
+
+        // DATA MANAGEMENT (TABLE)
+        function renderTable() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const catF = document.getElementById('categoryFilter').value;
+            const payF = document.getElementById('paymentFilter').value;
+
+            const filtered = state.data.filter(r => {
+                const matchSearch = r.name.toLowerCase().includes(search) || r.id.toLowerCase().includes(search);
+                const matchCat = catF ? r.category === catF : true;
+                const matchPay = payF ? r.method === payF : true;
+                return matchSearch && matchCat && matchPay;
+            });
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            // Render all data without limit
+            filtered.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:var(--text-muted); font-weight:700;">${r.id}</td>
+                    <td>${r.customer}</td>
+                    <td style="color:var(--text-main); font-weight:600;">${r.name}</td>
+                    <td><span class="badge">${r.category}</span></td>
+                    <td>${r.price.toFixed(2)}</td>
+                    <td>${r.qty}</td>
+                    <td>${r.total.toFixed(2)}</td>
+                    <td>${r.method}</td>
+                    <td>${r.time}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn-icon" onclick="editRow('${r.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon" style="color:var(--danger-color)" onclick="deleteRow('${r.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 20px;">Data tidak ditemukan.</td></tr>`;
+            } else {
+                tbody.innerHTML += `<tr><td colspan="9" style="text-align:center; padding: 10px; color:var(--text-muted); font-style:italic;">Menampilkan total ${filtered.length} pesanan.</td></tr>`;
+            }
+        }
+
+        // CRUD FUNCTIONS
+        function openModal() {
+            document.getElementById('dataForm').reset();
+            document.getElementById('formId').value = '';
+            document.getElementById('modal-title').innerHTML = '<i class="fas fa-plus"></i> Tambah Pesanan';
+            document.getElementById('dataModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('dataModal').classList.remove('active');
+        }
+
+        function editRow(id) {
+            const row = state.data.find(r => r.id === id);
+            if(!row) return;
+            document.getElementById('formId').value = row.id;
+            document.getElementById('formName').value = row.name;
+            document.getElementById('formCategory').value = row.category;
+            document.getElementById('formPayment').value = row.method;
+            document.getElementById('formPrice').value = row.price;
+            document.getElementById('formQty').value = row.qty;
+            
+            let timeStr = row.time;
+            let datePart = "";
+            let hourPart = "";
+            if (timeStr.includes(' ')) {
+                let parts = timeStr.split(' ');
+                let dParts = parts[0].split('/');
+                if(dParts.length === 3) {
+                    datePart = `${dParts[2]}-${dParts[0].padStart(2, '0')}-${dParts[1].padStart(2, '0')}`;
+                }
+                hourPart = parts[1];
+            } else {
+                hourPart = timeStr;
+            }
+            document.getElementById('formDate').value = datePart;
+            document.getElementById('formTime').value = hourPart;
+            
+            document.getElementById('modal-title').innerHTML = '<i class="fas fa-edit"></i> Edit Pesanan';
+            document.getElementById('dataModal').classList.add('active');
+        }
+
+        function deleteRow(id) {
+            if(confirm('Hapus pesanan ' + id + '?')) {
+                state.data = state.data.filter(r => r.id !== id);
+                saveData();
+                renderTable();
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('formId').value;
+            const price = parseFloat(document.getElementById('formPrice').value);
+            const qty = parseInt(document.getElementById('formQty').value);
+            
+            let dVal = document.getElementById('formDate').value;
+            let tVal = document.getElementById('formTime').value;
+            let finalTime = tVal;
+            if (dVal) {
+                let dParts = dVal.split('-');
+                if (dParts.length === 3) {
+                    finalTime = `${parseInt(dParts[1])}/${parseInt(dParts[2])}/${dParts[0]} ${tVal}`;
+                }
+            }
+
+            const payload = {
+                id: id || `ORD-${Date.now().toString().slice(-5)}`,
+                name: document.getElementById('formName').value,
+                category: document.getElementById('formCategory').value,
+                price: price,
+                qty: qty,
+                total: price * qty,
+                method: document.getElementById('formPayment').value,
+                time: finalTime
+            };
+
+            if (id) {
+                const idx = state.data.findIndex(r => r.id === id);
+                if(idx !== -1) state.data[idx] = payload;
+            } else {
+                state.data.unshift(payload);
+            }
+
+            saveData();
+            closeModal();
+            renderTable();
+        }
+
+        // INIT
+        window.onload = () => {
+            initData();
+            updateDashboard();
+            // Sidebar active state already triggers dashboard view
+        };
+    </script>
+</body>
+</html>
